@@ -301,7 +301,7 @@
   const lineSize = item => item.size || 'Chưa phân size';
   const sameLine = (a,b) => a.code === b.code && lineSize(a) === lineSize(b);
   const paidShare = (amount,part,total) => Number(BigInt(amount)*BigInt(part)/BigInt(total));
-  function previouslyReturned(shop, invoiceId) {
+  function returnedRowsByExchange(shop, invoiceId) {
     const recorded = new Map();
     for (const row of shop.returns) {
       if (row.invoiceId === invoiceId) recorded.set(row.id, row.items || []);
@@ -311,7 +311,18 @@
         recorded.set(doc.id, doc.returnedItems || []);
       }
     }
-    return [...recorded.values()].flat();
+    return recorded;
+  }
+  function previouslyReturned(shop, invoiceId) {
+    return [...returnedRowsByExchange(shop,invoiceId).values()].flat();
+  }
+  function saleLineExchanges(shop,invoiceId,item) {
+    const exchanges=[];
+    for(const [id,rows] of returnedRowsByExchange(shop,invoiceId)){
+      const qty=rows.reduce((total,row)=>total+(sameLine(row,item)?row.qty:0),0);
+      if(qty>0)exchanges.push({id,qty});
+    }
+    return exchanges;
   }
   function returnedCredit(rows,item,qty) {
     return rows.every(row => Number.isSafeInteger(row.paidTotal) && row.paidTotal >= 0)
@@ -693,5 +704,5 @@
       stockValue, unknownCostUnits, pendingReceiptCount, uncostedReceiptUnits
     };
   }
-  window.AtinoERP={workSlots,matchesSlot,updateWorkDay,birthdayReduction,editedSaleDiscount,isVoidedSale,linkedExchangeIds,editSale,documentPeople,saleStaff,revenueEmployee,snapshot,checkoutData,categories:window.AtinoCatalog?.categories||Object.keys(CATEGORIES),sizesFor,unitFor,references:window.AtinoCatalog?.references||[],today:nowDay,money:n=>fmt.format(n||0),inventory:stockMap,summarizeStock,monthlyUnitsSold,stockThreshold,lowStockSizes,stockAttention,isInternalDestination,metrics,documentPaidTotal:paidTotal,paymentMethod,transactionStatus,salePaidItems,saveProduct,saveStockNote,saveSupplier,saveCustomer,saveEmployee,saveShift,deleteShift,saveSettings,saveStockDocument,previewReceipt,previewDispatch,completeReceiptCost,quoteSale,saveSale,quoteExchange,saveExchange,employeeFields};
+  window.AtinoERP={workSlots,matchesSlot,updateWorkDay,birthdayReduction,editedSaleDiscount,isVoidedSale,linkedExchangeIds,saleLineExchanges,editSale,documentPeople,saleStaff,revenueEmployee,snapshot,checkoutData,categories:window.AtinoCatalog?.categories||Object.keys(CATEGORIES),sizesFor,unitFor,references:window.AtinoCatalog?.references||[],today:nowDay,money:n=>fmt.format(n||0),inventory:stockMap,summarizeStock,monthlyUnitsSold,stockThreshold,lowStockSizes,stockAttention,isInternalDestination,metrics,documentPaidTotal:paidTotal,paymentMethod,transactionStatus,salePaidItems,saveProduct,saveStockNote,saveSupplier,saveCustomer,saveEmployee,saveShift,deleteShift,saveSettings,saveStockDocument,previewReceipt,previewDispatch,completeReceiptCost,quoteSale,saveSale,quoteExchange,saveExchange,employeeFields};
 })();

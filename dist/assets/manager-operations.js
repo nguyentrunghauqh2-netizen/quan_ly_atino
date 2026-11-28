@@ -227,6 +227,22 @@
       const row=button.closest('[data-line-row]');
       const item=invoice?.items[row.dataset.originalLine];
       if(item){
+        const exchanges=ERP.saleLineExchanges(M.data,invoice.id,item);
+        if(exchanges.length){
+          const qty=sum(exchanges,row=>row.qty);
+          M.dialog({title:'Mặt hàng đã có phiếu đổi',body:
+            '<p><strong>'+E(productName(item))+' · '+E(item.size||'Chưa phân size')+'</strong> đã đổi '+qty+' sản phẩm. Hóa đơn phải giữ ít nhất '+qty+' sản phẩm của dòng này.</p>' +
+            '<div class="am-actions">'+exchanges.map(row=>'<button type="button" class="am-btn secondary small" data-removal-exchange="'+E(row.id)+'">Xem phiếu '+E(row.id)+'</button>').join(' ')+'</div>',
+            onOpen(dialogForm){
+              for(const link of dialogForm.querySelectorAll('[data-removal-exchange]'))link.onclick=()=>{
+                const id=link.dataset.removalExchange;
+                if(M.data.returns.some(row=>row.id===id))showReturn(id);
+                else showInvoice(id);
+              };
+            }
+          });
+          return;
+        }
         M.dialog({title:'Xóa mặt hàng khỏi hóa đơn',submitLabel:'Xác nhận xóa',body:
           '<p>'+E(productName(item))+' · '+E(item.size||'Chưa phân size')+'</p>' +
           field('Lý do xóa','<textarea name="reason" rows="3" maxlength="300" required></textarea>'),
