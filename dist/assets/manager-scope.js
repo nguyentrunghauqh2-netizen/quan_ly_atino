@@ -11,7 +11,7 @@
         {
           topic:'Hai vai trò tài khoản',
           survey:'Chỉ có Quản lý và Nhân viên. Một nhân viên có thể làm nhiều nghiệp vụ trong cùng ca.',
-          current:'Quản lý điều hành cửa hàng; Nhân viên nhập kho, xuất kho và thanh toán. Chức vụ trong hồ sơ không tạo thêm vai trò đăng nhập.',
+          current:'Quản lý điều hành cửa hàng; Nhân viên nhập kho, xuất kho và thanh toán. Tài khoản sử dụng hai vai trò Quản lý và Nhân viên.',
           thesis:'Mô tả đây là hai tác nhân sử dụng hệ thống. Khách hàng và nhà cung cấp là hồ sơ quản lý, không có tài khoản đăng nhập.'
         },
         {

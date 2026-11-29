@@ -36,7 +36,7 @@ Mọi code Backend Python, SQL MySQL và nối API Frontend đều phải tuân 
    - Tự động tính tổng chi tiêu (từ hóa đơn bán + tiền thu thêm đổi hàng) và phân hạng: `Đồng` (`< 2tr`), `Bạc` (`>= 2tr`), `Vàng` (`>= 5tr`), `Kim cương` (`>= 10tr`).
 
 7. **Nhân viên & Ca làm việc (HRM):**
-   - Quản lý hồ sơ, chức vụ, cách tính lương (`monthly` / `hourly`), phân ca làm (`CA...`, chặn trùng giờ trong cùng ngày và chặn hoàn thành ca ở ngày tương lai), dự toán lương tháng.
+   - Quản lý hồ sơ, cách tính lương (`monthly` / `hourly`), phân ca làm (`CA...`, chặn trùng giờ trong cùng ngày và chặn hoàn thành ca ở ngày tương lai), dự toán lương tháng.
 
 8. **Báo cáo, Chính sách & Nhật ký kiểm toán:**
    - Báo cáo theo Ngày / Tháng / Năm (doanh thu thực thu, tiền mặt vs chuyển khoản, top sản phẩm, doanh thu theo người bán, giá trị tồn theo giá vốn).

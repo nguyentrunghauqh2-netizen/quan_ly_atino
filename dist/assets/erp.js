@@ -164,7 +164,7 @@
   }
   function spendFor(shop,id) {const docs=shop.movements.filter(d=>d.customerId===id&&['sale','exchange'].includes(d.type)&&!isVoidedSale(d)),sales=docs.filter(d=>d.type==='sale');return {spend:docs.reduce((s,d)=>s+paidTotal(d),0),orderCount:sales.length,lastPurchase:Math.max(0,...sales.map(d=>d.when||0))||null};}
   function customerView(shop,c) {const facts=spendFor(shop,c.id);return {...c,...facts};}
-  function publicStaff(person) {const {code,name,username,role,active,phone='',jobTitle='',baseSalary=0,payType='monthly',hourlyRate=0,startDate='',defaultShift=''}=person;return {code,name,username,role,active,phone,address:person.profile?.address||'',jobTitle,baseSalary,payType,hourlyRate,startDate,defaultShift};}
+  function publicStaff(person) {const {code,name,username,role,active,phone='',baseSalary=0,payType='monthly',hourlyRate=0,startDate='',defaultShift=''}=person;return {code,name,username,role,active,phone,address:person.profile?.address||'',baseSalary,payType,hourlyRate,startDate,defaultShift};}
   function snap(shop,user) {return clone({user,products:shop.products.map(p=>({...p,active:p.active!==false})),balances:balances(shop),movements:shop.movements,staff:shop.staff.map(publicStaff),customers:shop.customers.map(c=>customerView(shop,c)),suppliers:shop.suppliers,returns:shop.returns,stockNotes:shop.stockNotes,shifts:shop.shifts,settings:shop.settings,audit:shop.audit});}
   const snapshot=()=>access(true,(shop,user)=>snap(shop,user));
   function retailProduct(p) {return {code:p.code,name:p.name,category:p.category,price:p.price,image:p.image||'',description:p.description||'',active:p.active!==false,sizes:sizesFor(p),labelInfo:p.labelInfo,unit:unitFor(p)};}
@@ -474,7 +474,7 @@
     if(!row){row={id:nextId(shop.customers,'KH'),createdAt:Date.now()};shop.customers.push(row);}Object.assign(row,fields);audit(shop,user,'Cập nhật khách hàng',row.id);return {id:row.id};
   });
   function employeeFields(input, person = {}) {
-    const fields = {phone:phone(input.phone),jobTitle:clean(input.jobTitle,100),baseSalary:int(input.baseSalary||0,'Lương cơ bản',0,1e9),payType:['monthly','hourly'].includes(input.payType)?input.payType:'monthly',hourlyRate:int(input.hourlyRate||0,'Lương theo giờ',0,1e7),startDate:optionalDay(input.startDate,'Ngày vào làm'),defaultShift:clean(input.defaultShift,120)};
+    const fields = {phone:phone(input.phone),baseSalary:int(input.baseSalary||0,'Lương cơ bản',0,1e9),payType:['monthly','hourly'].includes(input.payType)?input.payType:'monthly',hourlyRate:int(input.hourlyRate||0,'Lương theo giờ',0,1e7),startDate:optionalDay(input.startDate,'Ngày vào làm'),defaultShift:clean(input.defaultShift,120)};
     // Dùng chung địa chỉ với hồ sơ tài khoản, giữ lại các thông tin khác đã lưu.
     if (Object.hasOwn(input, 'address')) fields.profile = {...person.profile, address:clean(input.address,300)};
     return fields;

@@ -13,7 +13,7 @@
   const DAY = 86400000;
   const staffNames = Object.freeze({NV001: 'Nguyễn Văn Hiếu', NV002: 'Hồ Đình Nam', NV003: 'Dương Thiết Hải'});
   const oldStaffNames = {NV001: 'Quản lý mẫu', NV002: 'Nhân viên mẫu 1', NV003: 'Nhân viên mẫu 2'};
-  const checkedFields = ['jobTitle', 'baseSalary', 'hourlyRate', 'payType', 'startDate', 'defaultShift', 'phone'];
+  const checkedFields = ['baseSalary', 'hourlyRate', 'payType', 'startDate', 'defaultShift', 'phone'];
   const codes = Object.freeze({
     'atino-balo-19339': 'DEMO-TB001',
     'atino-tui-cheo-19351': 'DEMO-TB002',
@@ -69,8 +69,8 @@
     if (addedContactFields.length) supplier.demoContactFields = [...new Set([...(supplier.demoContactFields || []), ...addedContactFields])];
 
     const staffExamples = {
-      NV001: {jobTitle: 'Quản lý cửa hàng', baseSalary: 12000000, hourlyRate: 0, payType: 'monthly', startDate: dateAt(-240), defaultShift: '08:00 – 16:00', phone: '0905481236'},
-      NV002: {jobTitle: 'Nhân viên cửa hàng', baseSalary: 6500000, hourlyRate: 30000, payType: 'hourly', startDate: dateAt(-120), defaultShift: '08:00 – 14:00', phone: '0912736548'}
+      NV001: {baseSalary: 12000000, hourlyRate: 0, payType: 'monthly', startDate: dateAt(-240), defaultShift: '08:00 – 14:00', phone: '0905481236'},
+      NV002: {baseSalary: 6500000, hourlyRate: 30000, payType: 'hourly', startDate: dateAt(-120), defaultShift: '08:00 – 14:00', phone: '0912736548'}
     };
     for (const person of shop.staff) {
       const example = staffExamples[person.code];
@@ -188,7 +188,7 @@
 
     const shiftExamples = [
       {id: 'DEMO-CA001', person: employee, date: dateAt(-2), start: '08:00', end: '14:00', status: 'completed'},
-      {id: 'DEMO-CA002', person: manager, date: dateAt(-1), start: '08:00', end: '16:00', status: 'completed'},
+      {id: 'DEMO-CA002', person: manager, date: dateAt(-1), start: '08:00', end: '14:00', status: 'completed'},
       {id: 'DEMO-CA003', person: employee, date: anchor, start: '14:00', end: '20:00', status: 'planned'},
       {id: 'DEMO-CA004', person: employee, date: dateAt(1), start: '08:00', end: '14:00', status: 'planned'}
     ];
@@ -252,7 +252,7 @@
     // never touch identity, role, active state, username or password material.
     const legacyProfile = shop.staff.find(person => person.code === 'NV003');
     if (legacyProfile) {
-      const extras = {jobTitle: 'Nhân viên cửa hàng', phone: '0978215643', payType: 'monthly', baseSalary: 6800000, hourlyRate: 0, startDate: dateAt(-90), defaultShift: '14:00 – 20:00'};
+      const extras = {phone: '0978215643', payType: 'monthly', baseSalary: 6800000, hourlyRate: 0, startDate: dateAt(-90), defaultShift: '14:00 – 20:00'};
       const filled = [];
       for (const [key, value] of Object.entries(extras)) if (missing(legacyProfile[key])) {legacyProfile[key] = value; filled.push(key);}
       if (filled.length) legacyProfile.demoProfileFields = [...new Set([...(legacyProfile.demoProfileFields || []), ...filled])];
@@ -260,7 +260,7 @@
     if (shop.staff.length < 4 && !shop.staff.some(person => person.username === 'thanhmai')) {
       if (insert(shop.staff, mark({
         code: 'NV004', name: 'Thanh Mai', username: 'thanhmai', role: 'employee', active: false, revision: 1,
-        jobTitle: 'Nhân viên hỗ trợ', phone: '0869347215', payType: 'hourly', baseSalary: 0, hourlyRate: 28000,
+        phone: '0869347215', payType: 'hourly', baseSalary: 0, hourlyRate: 28000,
         startDate: dateAt(-30), defaultShift: '14:00 – 20:00'
       }), 'code')) counts.staff++;
     }
@@ -394,7 +394,7 @@
       for (let offset = -3; offset <= 3; offset++) {
         const date = dateAt(offset);
         if (shop.shifts.some(shift => shift.employeeId === code && shift.date === date)) continue;
-        const start = code === 'NV003' ? '14:00' : '08:00', end = code === 'NV003' ? '20:00' : code === 'NV001' ? '16:00' : '14:00';
+        const start = code === 'NV003' ? '14:00' : '08:00', end = code === 'NV003' ? '20:00' : '14:00';
         if (insert(shop.shifts, mark({id: 'DEMO2-CA-' + code + '-' + date, employeeId: code, date, start, end, status: offset < 0 ? 'completed' : 'planned', note: 'Ca dự kiến trong lịch 7 ngày.'}))) counts.shifts++;
       }
     }
@@ -590,7 +590,7 @@
     };
     for (const product of shop.products || []) clean(product, ['name','description']);
     for (const person of [...(shop.staff || []), ...(shop.customers || []), ...(shop.suppliers || [])]) {
-      clean(person, ['name','address','contact','jobTitle','note']);
+      clean(person, ['name','address','contact','note']);
       clean(person.profile, ['address']);
     }
     for (const doc of [...(shop.movements || []), ...(shop.returns || [])]) {
@@ -701,7 +701,7 @@
         if(typeof value==='object')update(value);
         else if(typeof value==='string'){
           if(mapping.has(value)) record[key]=mapping.get(value);
-          else if(['note','detail','description','name','address','contact','jobTitle','employeeName','customerName','sellerName','cashierName','reference'].includes(key)){
+          else if(['note','detail','description','name','address','contact','employeeName','customerName','sellerName','cashierName','reference'].includes(key)){
             let clean=value.replace(/DEMO\d*-[A-Z0-9-]+/gi,id=>mapping.get(id)||id.replace(/DEMO\d*-/gi,''));
             record[key]=clean.replace(/\s*\((?:mẫu|demo)\)/gi,'').replace(/(^|\s)(?:mẫu|demo)(?=\s|$)/gi,'$1').trim();
           }
@@ -845,11 +845,31 @@
     return true;
   }
 
+  function normalizeDemoShiftHours(shop) {
+    let changed = false;
+    for (const shift of shop.shifts || []) {
+      const seededSlot = (shift.demoSeed === TAG && shift.note === 'Ca làm theo lịch phân công.') ||
+        (shift.demoSeed === 'atino-static-v2' && shift.employeeId === 'NV001' && shift.note === 'Ca dự kiến trong lịch 7 ngày.');
+      if (!seededSlot || shift.fullDay || shift.start !== '08:00' || shift.end !== '16:00') continue;
+      if ((shop.audit || []).some(row => row.action === 'Cập nhật ca làm' && row.reference === shift.id)) continue;
+      shift.end = '14:00';
+      changed = true;
+    }
+    for (const person of shop.staff || []) {
+      if (person.code !== 'NV001' || person.defaultShift !== '08:00 – 16:00' || !person.demoProfileFields?.includes('defaultShift')) continue;
+      if ((shop.audit || []).some(row => row.action === 'Cập nhật nhân viên' && row.reference === person.code)) continue;
+      person.defaultShift = '08:00 – 14:00';
+      changed = true;
+    }
+    return changed;
+  }
+
   function apply(shop) {
     const seeded = applySeed(shop);
     const cleaned = cleanRealData(shop);
     const migrated = migrateStaffCodes(shop);
-    return seeded || cleaned || migrated;
+    const shiftsUpdated = normalizeDemoShiftHours(shop);
+    return seeded || cleaned || migrated || shiftsUpdated;
   }
 
   function applySeed(shop) {

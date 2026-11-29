@@ -58,11 +58,11 @@ Tài liệu này tổng hợp toàn bộ **chức năng đã chốt** (khớp 10
 ### 6) Quản lý Khách hàng (CRM)
 - Thêm, sửa, tìm kiếm, tra hồ sơ theo mã khách hàng (`KH...`) và kiểm tra trùng SĐT. Bấm mã khách để mở các hóa đơn bán gắn với mã đó.
 - Tính tổng chi tiêu (từ hóa đơn mua + tiền thu thêm khi đổi hàng), số đơn hàng, ngày mua gần nhất của khách hàng.
-- Xem danh sách đơn hàng của khách và tạo bản nháp email gửi khách (`.eml`).
+- Xem danh sách đơn hàng của khách.
 
 ### 7) Quản lý Nhân sự, Ca làm & Dự toán lương (HRM)
-- Quản lý hồ sơ nhân viên (`NV...`), chức vụ, cách tính lương (`monthly` theo tháng / `hourly` theo giờ), mức lương, ngày vào làm, ca thường lệ, quyền tài khoản, khóa/mở tài khoản.
-- **Phân ca (`CA...`):** Tạo/sửa/xóa/hoàn thành ca; chặn trùng khung giờ trong cùng ngày và chặn xác nhận hoàn thành ca ở ngày tương lai.
+- Quản lý hồ sơ nhân viên (`NV...`), cách tính lương (`monthly` theo tháng / `hourly` theo giờ), mức lương, ngày vào làm, ca thường lệ, quyền tài khoản, khóa/mở tài khoản.
+- **Phân ca (`CA...`):** Ca sáng `08:00–14:00`, ca chiều `14:00–20:00`. Một người có thể làm cả hai ca trong ngày. Hệ thống chặn ca chồng giờ và chặn xác nhận hoàn thành ca ở ngày tương lai.
 - **Dự toán lương tháng:** Tính theo số giờ đã hoàn thành (nếu trả theo giờ) hoặc lương tháng cố định.
 - Giao diện nhân viên xem được tổng kết giao dịch, lịch sử phiếu của bản thân và lịch ca làm.
 

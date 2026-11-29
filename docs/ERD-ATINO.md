@@ -42,7 +42,6 @@ erDiagram
         enum gender "Giới tính"
         varchar address "Địa chỉ"
         mediumtext avatar "Ảnh đại diện"
-        varchar job_title "Chức vụ"
         enum pay_type "Hình thức trả lương"
         bigint base_salary "Lương tháng"
         bigint hourly_rate "Lương giờ"
@@ -247,7 +246,6 @@ Cặp `(product_code, size_name)` ở mỗi dòng chứng từ tham chiếu cặ
 - `gender` `ENUM('', 'Nữ', 'Nam', 'Khác') NOT NULL DEFAULT ''` — Giới tính
 - `address` `VARCHAR(300) NULL` — Địa chỉ
 - `avatar` `MEDIUMTEXT NULL` — Ảnh đại diện
-- `job_title` `VARCHAR(100) NULL` — Chức vụ
 - `pay_type` `ENUM('monthly', 'hourly') NOT NULL DEFAULT 'monthly'` — Cách tính lương
 - `base_salary` `BIGINT NOT NULL DEFAULT 0` — Lương tháng
 - `hourly_rate` `BIGINT NOT NULL DEFAULT 0` — Lương theo giờ
