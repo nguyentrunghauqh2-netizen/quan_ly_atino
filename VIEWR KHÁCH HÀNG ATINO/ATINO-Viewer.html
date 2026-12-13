@@ -1616,7 +1616,7 @@ function cartPage(){
   syncCart();cartPage();
  };
 }
-function contacts(data){
+function contacts(data,register=false){
  const email=String(data.email??'').trim().toLowerCase();
  const raw=String(data.phone??'').trim();
  const phone=raw.replace(/[\s.-]/g,'').replace(/^\+84/,'0');
@@ -1626,6 +1626,7 @@ function contacts(data){
  if(email&&(email.length>254||local.length>64||local.startsWith('.')||local.endsWith('.')||local.includes('..')||
  !/^[a-z0-9.!#$%&'*+\/=?^_\x60{|}~-]+@[a-z0-9.-]+$/.test(email)||!domain.includes('.')||
  domain.split('.').some(x=>!/^([a-z0-9]|[a-z0-9][a-z0-9-]{0,61}[a-z0-9])$/.test(x))||/^\d+$/.test(domain.split('.').at(-1))))throw Error('Vui lòng nhập địa chỉ email hợp lệ.');
+ if(register&&email&&!email.endsWith('.com'))throw Error('Email đăng ký phải kết thúc bằng .com.');
  return {phone:phone||null,email:email||null};
 }
 const integratedShop=location.port!=='5002' && location.protocol!=='file:' && (location.port==='5001'||location.protocol==='https:');
@@ -1636,7 +1637,7 @@ function accessPage(register){
  document.title=title+' · Atino';
  page.innerHTML=`<section class="access"><div class="authTabs"><a href="#/dang-nhap${suffix}" aria-current="${!register}">Đăng nhập</a><a href="#/dang-ky${suffix}" aria-current="${register}">Đăng ký</a></div>
  <form autocomplete="off"><h1>Tài khoản ATINO</h1>
- ${register?'<input name="name" required autocomplete="name" aria-label="Họ tên" placeholder="Họ và tên" minlength="2" maxlength="70"><small>Nhập số điện thoại, email hoặc cả hai.</small><input type="tel" name="phone" autocomplete="tel" placeholder="Số điện thoại" aria-label="Số điện thoại" maxlength="22"><input type="email" name="email" autocomplete="email" placeholder="Email" aria-label="Email" maxlength="254">':'<input name="identity" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254" aria-label="Tên đăng nhập, email hoặc số điện thoại" placeholder="Tên đăng nhập, email hoặc số điện thoại">'}
+ ${register?'<input name="name" required autocomplete="name" aria-label="Họ tên" placeholder="Họ và tên" minlength="2" maxlength="70"><small>Nhập số điện thoại, email đuôi .com hoặc cả hai.</small><input type="tel" name="phone" autocomplete="tel" placeholder="Số điện thoại" aria-label="Số điện thoại" maxlength="22"><input type="email" name="email" autocomplete="email" placeholder="Email" aria-label="Email" maxlength="254">':'<input name="identity" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254" aria-label="Tên đăng nhập, email hoặc số điện thoại" placeholder="Tên đăng nhập, email hoặc số điện thoại">'}
  <input type="password" name="password" placeholder="Mật khẩu tài khoản ATINO${register?' (tối thiểu 8 ký tự)':''}" aria-label="Mật khẩu tài khoản ATINO" minlength="${register?8:1}" maxlength="${register?128:256}" autocomplete="${register?'new-password':'current-password'}" required>
  <div role="alert"></div><button class="${register?'orange':''}" type="submit">${title}</button>
  ${register?'':'<details><summary>Quên mật khẩu?</summary><p>Bạn có thể đổi mật khẩu trong Tài khoản khi còn nhớ mật khẩu hiện tại. Hiện chưa thể tự đặt lại mật khẩu đã quên.</p></details>'}
@@ -1657,7 +1658,7 @@ function accessPage(register){
     else data[identity.includes('@')?'email':'phone']=identity;
     delete data.identity;
    }else if(data.name.trim().length<2)throw Error('Vui lòng nhập họ và tên.');
-   if(register||!integratedShop)contacts(data);
+   if(register||!integratedShop)contacts(data,register);
    const result=await viewerApi(register?'register':'login',data);
    if(result.work){location.replace('/?work=1');leaving=true;return}
    useCustomer(result.user);

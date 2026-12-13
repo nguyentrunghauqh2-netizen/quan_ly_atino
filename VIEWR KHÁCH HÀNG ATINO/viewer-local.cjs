@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS customers (
 CREATE TABLE IF NOT EXISTS orders (
  id INTEGER PRIMARY KEY, customer INTEGER NOT NULL REFERENCES customers(id),
  created INTEGER NOT NULL, items TEXT NOT NULL);`);
-function contacts(data){
+function contacts(data,register=false){
  const email=String(data.email??'').trim().toLowerCase();
  const raw=String(data.phone??'').trim();
  const phone=raw.replace(/[\s.-]/g,'').replace(/^\+84/,'0');
@@ -28,6 +28,7 @@ function contacts(data){
  if(email&&(email.length>254||local.length>64||local.startsWith('.')||local.endsWith('.')||local.includes('..')||
  !/^[a-z0-9.!#$%&'*+\/=?^_\x60{|}~-]+@[a-z0-9.-]+$/.test(email)||!domain.includes('.')||
  domain.split('.').some(x=>!/^([a-z0-9]|[a-z0-9][a-z0-9-]{0,61}[a-z0-9])$/.test(x))||/^\d+$/.test(domain.split('.').at(-1))))throw Error('Vui lòng nhập địa chỉ email hợp lệ.');
+ if(register&&email&&!email.endsWith('.com'))throw Error('Email đăng ký phải kết thúc bằng .com.');
  return {phone:phone||null,email:email||null};
 }
 if(!db.prepare("PRAGMA table_info(customers)").all().some(c=>c.name==='email')){
@@ -326,7 +327,7 @@ async function api(req,res,action){
   if(['email','phone','name'].some(k=>body[k]!=null&&typeof body[k]!=='string'))return fail('Thông tin không hợp lệ.');
   try{
    const input=action==='profile'?{email:me.email,phone:me.phone,...body}:body;
-   ({email,phone}=contacts(input));
+   ({email,phone}=contacts(input,action==='register'));
   }catch(e){return fail(e.message);}
   if(action==='login'&&email&&phone)return fail('Chỉ nhập một email hoặc số điện thoại để đăng nhập.');
  }
