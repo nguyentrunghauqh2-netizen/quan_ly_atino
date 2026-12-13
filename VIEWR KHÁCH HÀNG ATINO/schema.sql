@@ -11,3 +11,14 @@ CREATE TABLE "orders"(id INTEGER PRIMARY KEY, customer INTEGER REFERENCES custom
 CREATE TABLE customers(id INTEGER PRIMARY KEY AUTOINCREMENT, phone TEXT UNIQUE, name TEXT NOT NULL,
  birthday TEXT NOT NULL DEFAULT '',salt TEXT NOT NULL,digest TEXT NOT NULL,email TEXT COLLATE NOCASE UNIQUE,
  registered_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%S','now','+7 hours')),CHECK(phone IS NOT NULL OR email IS NOT NULL));
+
+CREATE TABLE IF NOT EXISTS customer_sessions(
+ token_hash TEXT PRIMARY KEY NOT NULL,
+ customer INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+ expires INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS customer_sessions_expiry ON customer_sessions(expires);
+CREATE TRIGGER IF NOT EXISTS revoke_customer_sessions AFTER UPDATE OF digest ON customers
+BEGIN
+ DELETE FROM customer_sessions WHERE customer=NEW.id;
+END;

@@ -1668,11 +1668,9 @@ function contacts(data,register=false){
 }
 const integratedShop=location.port!=='5002' && location.protocol!=='file:' && (location.port==='5001'||location.protocol==='https:');
 function accessPage(register){
- const next=new URLSearchParams(location.hash.split('?')[1]).get('next');
- const suffix=next==='orders'||next==='account'?'?next='+next:'';
  const title=register?'Đăng ký':'Đăng nhập';
  document.title=title+' · Atino';
- page.innerHTML=`<section class="access"><div class="authTabs"><a href="#/dang-nhap${suffix}" aria-current="${!register}">Đăng nhập</a><a href="#/dang-ky${suffix}" aria-current="${register}">Đăng ký</a></div>
+ page.innerHTML=`<section class="access"><div class="authTabs"><a href="#/dang-nhap" aria-current="${!register}">Đăng nhập</a><a href="#/dang-ky" aria-current="${register}">Đăng ký</a></div>
  <form autocomplete="off"><h1>Tài khoản ATINO</h1>
  ${register?'<input name="name" required autocomplete="name" aria-label="Họ tên" placeholder="Họ và tên" minlength="2" maxlength="70"><small>Nhập số điện thoại, email đuôi .com hoặc cả hai.</small><input type="tel" name="phone" autocomplete="tel" placeholder="Số điện thoại" aria-label="Số điện thoại" maxlength="22"><input type="email" name="email" autocomplete="email" placeholder="Email" aria-label="Email" maxlength="254">':'<input name="identity" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254" aria-label="Tên đăng nhập, email hoặc số điện thoại" placeholder="Tên đăng nhập, email hoặc số điện thoại">'}
  <input type="password" name="password" placeholder="Mật khẩu tài khoản ATINO${register?' (tối thiểu 8 ký tự)':''}" aria-label="Mật khẩu tài khoản ATINO" minlength="${register?8:1}" maxlength="${register?128:256}" autocomplete="${register?'new-password':'current-password'}" required>
@@ -1700,7 +1698,7 @@ function accessPage(register){
    if(result.work){location.replace('/?work=1');leaving=true;return}
    useCustomer(result.user);
    if(!form.isConnected)return;
-   history.replaceState(null,'',next==='orders'?'#/theo-doi-don-hang':register||next==='account'?'#/tai-khoan':'#/');
+   history.replaceState(null,'','#/');
    renderRoute();
   }catch(err){$('[role=alert]',form).textContent=err instanceof TypeError?'Không kết nối được với ATINO.':err.message;}
   finally{if(!leaving){submit.disabled=false;submit.textContent=title}}
@@ -1986,8 +1984,9 @@ function useCustomer(user){
  account.title=user?user.name:'Đăng nhập hoặc đăng ký';
 }
 async function viewerApi(route,data){
+ const before=customer;
  const response=await fetch((integratedShop?'/online-api/shop/':'/api/viewer/')+route,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
- if(response.status===401)useCustomer(null);
+ if(response.status===401&&before&&customer===before&&route!=='login'&&route!=='register')useCustomer(null);
  if(!response.headers.get('content-type')?.includes('application/json'))throw Error('Tạm thời không thể truy cập tài khoản. Vui lòng thử lại sau.');
  const result=await response.json();
  if(!response.ok)throw Error(result.error||'Vui lòng thử lại.');
@@ -1995,7 +1994,8 @@ async function viewerApi(route,data){
 }
 async function loadUser(){
  if(location.protocol==='file:')return;
- try{useCustomer((await viewerApi('me')).user);}catch{useCustomer(null);}
+ const before=customer;
+ try{const result=await viewerApi('me');if(customer===before)useCustomer(result.user);}catch{}
 }
 const ready=refreshCatalog(true).then(loadUser);
 account.onclick=()=>{
@@ -2236,7 +2236,7 @@ function drawLines(card,order){
  refresh.onclick=()=>load();
 }
 function accountPage(view,notice=''){
- if(!customer){location.hash='#/dang-nhap?next=account';return}
+ if(!customer){location.hash='#/dang-nhap';return}
  const profile=view==='profile';
  const passInput=(title,key,auto)=>`<label>${title}<input name="${key}" type="password" autocomplete="${auto}" required minlength="8" maxlength="128" placeholder="Tối thiểu 8 ký tự"></label>`;
  const fields=profile?`<label>Họ và tên<input name="name" autocomplete="name" required minlength="2" maxlength="70"></label>
@@ -2549,7 +2549,7 @@ function renderRoute(){
   ready.then(()=>{
    if(location.hash!==requested)return;
    if(group==='gio-hang')return cartPage();
-   if(customer){history.replaceState(null,'',query.get('next')==='orders'?'#/theo-doi-don-hang':'#/tai-khoan');renderRoute();return;}
+   if(customer){history.replaceState(null,'','#/');renderRoute();return;}
    accessPage(group==='dang-ky');
   });
   return;
@@ -2565,7 +2565,7 @@ function renderRoute(){
   window.scrollTo(0,0);
   ready.then(()=>{
    if(location.hash!==requested)return;
-   if(!customer){history.replaceState(null,'','#/dang-nhap?next=account');renderRoute();return}
+   if(!customer){history.replaceState(null,'','#/dang-nhap');renderRoute();return}
    accountPage('profile');
   });
   return;
@@ -2578,7 +2578,7 @@ function renderRoute(){
   window.scrollTo(0,0);
   ready.then(()=>{
    if(location.hash!==requested)return;
-   if(!customer){history.replaceState(null,'','#/dang-nhap?next=orders');renderRoute();return}
+   if(!customer){history.replaceState(null,'','#/dang-nhap');renderRoute();return}
    showOrders(page.querySelector('.history'));
   });
   return;

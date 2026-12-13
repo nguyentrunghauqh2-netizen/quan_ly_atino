@@ -234,7 +234,26 @@ async function saveOrder(body,me,send,fail){
  }catch{return fail('Chưa xác nhận được đơn. Hãy kiểm tra đơn đã đặt, giá và tồn trước khi thử lại.',409)}
 
 }
-const sessions=new Map();
+// Persist only a digest of the cookie. Keep the same 8-hour lifetime across restarts.
+db.exec(`CREATE TABLE IF NOT EXISTS customer_sessions(
+ token_hash TEXT PRIMARY KEY NOT NULL,
+ customer INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+ expires INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS customer_sessions_expiry ON customer_sessions(expires);
+CREATE TRIGGER IF NOT EXISTS revoke_customer_sessions AFTER UPDATE OF digest ON customers
+BEGIN
+ DELETE FROM customer_sessions WHERE customer=NEW.id;
+END;`);
+const sessionKey=token=>crypto.createHash('sha256').update(token).digest('hex');
+const findSession=db.prepare('SELECT customer AS id FROM customer_sessions WHERE token_hash=? AND expires>?');
+const dropSession=db.prepare('DELETE FROM customer_sessions WHERE token_hash=?');
+function activeSession(token){
+ return token && /^[a-f0-9]{64}$/.test(token) ? findSession.get(sessionKey(token),Date.now()) : null;
+}
+function revoke(token){
+ if(token)dropSession.run(sessionKey(token));
+}
 const attempts=[];
 const random=()=>crypto.randomBytes(32).toString('hex');
 const cookie='viewer_atino_5002';
@@ -243,7 +262,9 @@ function profile(user){
 }
 function issue(res,id){
  const token=random();
- sessions.set(token,{id,until:Date.now()+8*3600000});
+ const now=Date.now();
+ db.prepare('DELETE FROM customer_sessions WHERE expires<=?').run(now);
+ db.prepare('INSERT INTO customer_sessions(token_hash,customer,expires) VALUES(?,?,?)').run(sessionKey(token),id,now+8*3600000);
  res.setHeader('Set-Cookie',`${cookie}=${token}; HttpOnly; SameSite=Strict; Path=/api/viewer; Max-Age=28800`);
 }
 function validBirthday(value){
@@ -259,8 +280,7 @@ async function api(req,res,action){
  }
  const fail=(error,status=400)=>send({error},status);
  const token=(req.headers.cookie||'').split('; ').find(c=>c.startsWith(cookie+'='))?.split('=')[1];
- for(const [key,entry] of sessions)if(entry.until<Date.now())sessions.delete(key);
- const session=sessions.get(token);
+ const session=activeSession(token);
  const byId=db.prepare('SELECT * FROM customers WHERE id=?');
  const me=session?byId.get(session.id):null;
  if(req.method==='GET'&&action==='products'){
@@ -289,7 +309,7 @@ async function api(req,res,action){
  try{body=JSON.parse(Buffer.concat(chunks).toString());}catch{return fail('Dữ liệu không hợp lệ.');}
  if(!body || typeof body!=='object')return fail('Thiếu thông tin.');
  if(action==='addresses'||action==='cancel-order'){
-  if(!me||sessions.get(token)!==session||session.until<=Date.now())return fail('Vui lòng đăng nhập lại.',401);
+  if(!me||activeSession(token)?.id!==me.id)return fail('Vui lòng đăng nhập lại.',401);
   if(action==='cancel-order'&&body.confirm===true&&/^HD[0-9]{3,8}$/.test(body.code)){
    const aliases=await legacyAliases();
    const legacy=Object.keys(aliases).find(a=>aliases[a]===body.code);
@@ -304,7 +324,7 @@ async function api(req,res,action){
   return action==='addresses'?editAddress(body,me.id,send,fail):cancelOrder(body,me.id,send,fail);
  }
  if(action==='logout'){
-  sessions.delete(token);
+  revoke(token);
   res.setHeader('Set-Cookie',`${cookie}=; HttpOnly; SameSite=Strict; Path=/api/viewer; Max-Age=0`);
   return send({user:null});
  }
@@ -365,18 +385,17 @@ async function api(req,res,action){
    if(byEmail.get(email)||byPhone.get(phone))return fail('Email hoặc số điện thoại đã được sử dụng.',409);
    id=db.prepare('INSERT INTO customers(email,phone,name,birthday,salt,digest) VALUES(?,?,?,?,?,?)').run(email,phone,name,birthday,salt,hash).lastInsertRowid;
   }else{
-   if(!sessions.has(token))return fail('Vui lòng đăng nhập lại.',401);
+   if(activeSession(token)?.id!==id)return fail('Vui lòng đăng nhập lại.',401);
    db.prepare('UPDATE customers SET salt=?,digest=? WHERE id=?').run(salt,hash,id);
-   for(const [key,s] of sessions)if(s.id===id)sessions.delete(key);
   }
  }else if(action==='profile'){
-  if(!sessions.has(token))return fail('Vui lòng đăng nhập lại.',401);
+  if(activeSession(token)?.id!==id)return fail('Vui lòng đăng nhập lại.',401);
   for(const other of [byEmail.get(email),byPhone.get(phone)]){
    if(other&&other.id!==id)return fail('Email hoặc số điện thoại đã được sử dụng.',409);
   }
   db.prepare('UPDATE customers SET name=?,birthday=?,phone=?,email=? WHERE id=?').run(name,birthday,phone,email,id);
  }
- sessions.delete(token);
+ revoke(token);
  issue(res,id);
  send({user:profile(byId.get(id))});
 }
