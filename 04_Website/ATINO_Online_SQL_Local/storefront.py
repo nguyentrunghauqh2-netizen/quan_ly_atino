@@ -1,85 +1,27 @@
 """Customer storefront and role-aware sign-in on the ATINO server."""
-from pathlib import Path
 import base64, hashlib
 from functools import lru_cache
-import json
 import re
-import subprocess
-import threading
-import uuid
-from concurrent.futures import Future
-from flask import request, session, jsonify, Response, send_from_directory, redirect
+import customer_shop
+from flask import request, session, jsonify, Response, send_from_directory, redirect, current_app
 
-VIEWER = Path(r'D:\VIEWR KHÁCH HÀNG ATINO')
+VIEWER = customer_shop.ROOT
 PREFIX = '/online-api/shop'
 COOKIE = 'atino_shop'
 ACTIONS = {'me','products','addresses','orders','register','login','profile','password','logout','cancel-order','receipt'}
-lock = threading.Lock()
-worker = None
 
-class ShopWorker:
-    """One private child per server, with a separate reply for each request."""
-    def __init__(self):
-        self.process = subprocess.Popen(
-            [r'C:\Program Files\nodejs\node.exe', 'viewer-local.cjs', '--stdio'],
-            cwd=VIEWER, creationflags=subprocess.CREATE_NO_WINDOW,
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        self.pending = {}
-        self.guard = threading.Lock()
-        self.write_lock = threading.Lock()
-        threading.Thread(target=self.read_replies, daemon=True).start()
-
-    def read_replies(self):
-        try:
-            for line in self.process.stdout:
-                reply = json.loads(line)
-                with self.guard:
-                    waiting = self.pending.pop(reply['id'], None)
-                if waiting:
-                    waiting.set_result(reply)
-        finally:
-            if self.process.poll() is None:
-                self.process.terminate()
-            with self.guard:
-                for waiting in self.pending.values():
-                    waiting.set_exception(ConnectionError())
-                self.pending.clear()
-
-    def call(self, message):
-        key = uuid.uuid4().hex
-        line = json.dumps(dict(message, id=key), allow_nan=False).encode() + b'\n'
-        waiting = Future()
-        with self.guard:
-            self.pending[key] = waiting
-        try:
-            with self.write_lock:
-                self.process.stdin.write(line)
-                self.process.stdin.flush()
-            return waiting.result(timeout=25)
-        finally:
-            # Never replay an interrupted purchase.
-            with self.guard:
-                self.pending.pop(key, None)
-
-
-def forward(action, payload=None):
-    global worker
-    token = request.cookies.get(COOKIE, '')
-    if not re.fullmatch('[a-zA-Z0-9_-]{20,160}', token):
-        token = ''
+def shop_response(action, catalog, order, payload=None):
     try:
-        with lock:
-            if worker is None or worker.process.poll() is not None:
-                worker = ShopWorker()
-            current = worker
-        reply = current.call(dict(method=request.method, action=action, token=token, body=payload))
-    except (OSError, TimeoutError, ValueError):
-        return jsonify(error='Chưa kết nối được với cửa hàng. Vui lòng thử lại.'), 503
-    response = jsonify(reply['data'])
-    response.status_code = reply['status']
-    if 'newToken' in reply:
-        val = reply['newToken']
-        response.set_cookie(COOKIE, val, path=PREFIX, max_age=28800 if val else 0,
+        data, val = customer_shop.handle(action, request.cookies.get(COOKIE,''), payload, catalog, order)
+    except customer_shop.Invalid as exc:
+        return jsonify(error=str(exc)), exc.status
+    except Exception:
+        current_app.logger.exception('Customer request failed: %s',action)
+        return jsonify(error='Chưa kết nối được với cửa hàng. Vui lòng thử lại.'),503
+    # Keep the catalog color order used by saved product links.
+    response = Response(customer_shop.encode(data), mimetype="application/json")
+    if val is not None:
+        response.set_cookie(COOKIE, val, path=PREFIX, max_age=customer_shop.SESSION_SECONDS if val else 0,
                             httponly=True, samesite='Strict', secure=request.is_secure)
     # The hosted proxy folds multiple Set-Cookie headers into one. Never
     # combine a new session with an expiry for the other role.
@@ -103,7 +45,7 @@ def storefront_content(version):
 def content():
     return storefront_content((VIEWER/'ATINO-Viewer.html').stat().st_mtime_ns)
 
-def attach(app,dist,login,core):
+def attach(app,dist,login,core,catalog,order):
     @app.get('/assets/shop/<name>')
     def storefront_image(name):
         raw=content()[1].get(name)
@@ -125,7 +67,7 @@ def attach(app,dist,login,core):
 
     @app.get(PREFIX+'/finish-customer')
     def finish_customer():
-        response = app.make_response(forward('me'))
+        response = app.make_response(shop_response('me',catalog,order))
         if response.status_code == 200 and response.get_json().get('user'):
             session.clear()
             return response
@@ -145,7 +87,7 @@ def attach(app,dist,login,core):
         if action not in ACTIONS:
             return '',404
         if request.method=='GET':
-            return forward(action)
+            return shop_response(action,catalog,order)
         if not request.is_json or not request.content_length or request.content_length>24576:
             return jsonify(error='Dữ liệu không hợp lệ.'),400
         if request.headers.get('Origin') and request.headers['Origin'] not in (
@@ -170,4 +112,4 @@ def attach(app,dist,login,core):
             if '@' not in name and not re.fullmatch(r'[+0-9 .()-]+',name):
                 return jsonify(error='Tài khoản hoặc mật khẩu không đúng.'),401
             data={'email' if '@' in name else 'phone':name,'password':data['password']}
-        return forward(action,data)
+        return shop_response(action,catalog,order,data)

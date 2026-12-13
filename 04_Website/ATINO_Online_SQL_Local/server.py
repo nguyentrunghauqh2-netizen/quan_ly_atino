@@ -2010,21 +2010,11 @@ def online_trade(kind, action):
 
 
 import storefront
-storefront.attach(app,DIST,online_login,core)
 app.view_functions["logout"] = online_logout
 employee_admin.register(app, core, write_connection, lock_request, next_code, record_activity)
 
 
-def local_catalog_request():
-    return (request.remote_addr in ('127.0.0.1', '::1') and request.host == '127.0.0.1:5001'
-            and request.headers.get('X-Atino-Catalog') == 'viewer' and not request.headers.get('Origin'))
-
-
-@app.get('/store-display/catalog')
 def store_display_catalog():
-    """Chỉ đọc các trường bán hàng, theo cùng cách tính giá tại quầy."""
-    if not local_catalog_request():
-        return '', 403
     with closing(db.connect()) as conn:
         promos = sale_promotions(conn, check_database(conn).date())
         held={d['variant']:d['reserved'] for d in rows(conn,'SELECT * FROM dbo.WebReserved')}
@@ -2037,7 +2027,7 @@ def store_display_catalog():
                 price=int(sale_price(v, promos.get(code, {}))), listed=int(v['giaban']),
                 image=version, variants=[]))
             model['variants'].append([v['tenms'], v['tenkc'], max(0,int(v['slton'])-held.get(v['mactsp'],0))])
-    return jsonify(products=list(models.values())), 200, {'Cache-Control':'no-store'}
+    return list(models.values())
 
 
 @app.get('/online-api/shop/photo/<code>')
@@ -2079,7 +2069,8 @@ def online_prices(conn):
     promos=sale_promotions(conn,check_database(conn).date())
     return lambda model,price:sale_price(dict(giaban=price),promos.get(model,{}))
 
-web_orders.attach(app,core,db,rows,online_prices,os.environ.get('ATINO_COD_KEY') or Path(r'D:\QUẢN LÝ ATINO\04_Website\.cod-key').read_text().strip())
+customer_order = web_orders.attach(app,core,db,rows,online_prices)
+storefront.attach(app,DIST,online_login,core,store_display_catalog,customer_order)
 
 import payos_live
 import counter_payos

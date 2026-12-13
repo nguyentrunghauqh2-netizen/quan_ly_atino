@@ -1,11 +1,11 @@
-﻿"""Viewer owns sign-in. Mirror online accounts for SQL lookup."""
+"""The Flask storefront owns sign-in. Mirror online accounts for SQL lookup."""
 import logging
 import sqlite3
 import time
 from pathlib import Path
 from contextlib import closing
 
-SOURCE = Path(r'D:\VIEWR KHÁCH HÀNG ATINO\viewer-customers.sqlite')
+SOURCE = Path(__file__).resolve().parent / 'shop' / 'viewer-customers.sqlite'
 
 def sync(source, cur):
     for uid,name,phone,email,salt,digest,bday,created in source.execute(

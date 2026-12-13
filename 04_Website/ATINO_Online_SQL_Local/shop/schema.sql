@@ -22,3 +22,4 @@ CREATE TRIGGER IF NOT EXISTS revoke_customer_sessions AFTER UPDATE OF digest ON 
 BEGIN
  DELETE FROM customer_sessions WHERE customer=NEW.id;
 END;
+CREATE UNIQUE INDEX IF NOT EXISTS single_preferred ON address_book(customer) WHERE preferred=1;

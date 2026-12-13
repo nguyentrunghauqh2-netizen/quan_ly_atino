@@ -1,5 +1,5 @@
 """Đơn COD dùng chung bộ đếm HD và một tồn vật lý."""
-import json, time, re, hmac, hashlib
+import json, time, re, hashlib
 from contextlib import closing, contextmanager
 from flask import request, session, jsonify
 from code_policy import CodePolicy
@@ -177,16 +177,10 @@ class Orders:
             return dict(status='cancelled')
         raise ValueError('Yêu cầu không hợp lệ.')
 
-def attach(app,core,db,rows,prices,secret):
-    """Đăng ký hai lối truy cập riêng cho máy chủ Viewer và quản lý."""
-    @app.post('/store-display/cod/<op>')
-    def bridge(op):
-        if (not secret or len(secret)<32 or request.remote_addr!='127.0.0.1' or request.headers.get('Origin')
-            or not hmac.compare_digest(request.headers.get('X-Atino-Key',''),secret)):
-            return '',403
+def attach(app,core,db,rows,prices):
+    def customer_order(op, payload):
         with closing(db.connect()) as conn, transaction(conn) as c:
-            result=Orders(conn,rows,prices).viewer(c,op,request.get_json())
-        return jsonify(result),200,{'Cache-Control':'no-store'}
+            return Orders(conn,rows,prices).viewer(c,op,payload)
 
     @app.get('/online-api/web-orders/version')
     @core.login_required
@@ -207,6 +201,9 @@ def attach(app,core,db,rows,prices,secret):
         with closing(db.connect()) as conn, transaction(conn) as c:
             Orders(conn,rows,prices).transition(c,b['code'],b['event'],user['manv']+' · '+user['tennv'])
         return jsonify(ok=True)
+
+    return customer_order
+
 
 def add_sales(state,documents,conn,rows,manager):
     """Hiện đơn đã duyệt hoặc đã nhận tiền qua payOS. Chỉ tiền hàng đã thu mới là doanh thu."""
