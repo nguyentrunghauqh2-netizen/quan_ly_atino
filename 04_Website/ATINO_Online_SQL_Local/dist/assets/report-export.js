@@ -23,7 +23,9 @@
   }
 
   function summarySheet(metrics, stock, issues, subtitle) {
-    const otherPayments = metrics.revenue - metrics.cash - metrics.bank;
+    const freight=metrics.transactions.reduce((n,d)=>n+ERP.shippingCollected(d),0);
+    const cod=metrics.transactions.filter(d=>d.method==='COD').reduce((n,d)=>n+ERP.grossReceived(d),0);
+    const otherPayments = metrics.revenue - metrics.cash - metrics.bank - cod;
     const salesRows = [
       ['Hóa đơn bán', metrics.orderCount, 'integer'],
       ['Phiếu đổi hàng', metrics.exchangeCount, 'integer'],
@@ -31,6 +33,8 @@
       ['Thu tiền mặt', metrics.cash, 'money'],
       ['Thu chuyển khoản', metrics.bank, 'money']
     ];
+    if(cod) salesRows.push(['Thu COD',cod,'money']);
+    salesRows.push(['Phí vận chuyển',freight,'money'],['Sau phí vận chuyển',metrics.revenue-freight,'money']);
     if (otherPayments) salesRows.push(['Thu chưa rõ phương thức', otherPayments, 'money']);
     return {
       name: 'Tổng quan',
@@ -134,14 +138,16 @@
       columns: [
         column('Mã chứng từ', 17), column('Ngày giờ lập', 23, 'datetime'),
         column('Khách hàng', 24), column('Người thực hiện', 24),
-        column('Thanh toán', 20, 'center'), column('Thực thu', 21, 'money', true),
+        column('Thanh toán', 20, 'center'), column('Doanh thu', 21, 'money', true),
+        column('Phí vận chuyển', 21, 'money', true), column('Sau phí vận chuyển', 24, 'money', true),
         column('Tình trạng', 20, 'center')
       ],
-      totals: [5],
+      totals: [5,6,7],
       rows: docs.map(doc => [
         doc.id, localTime(doc.when),
         doc.customerName || customers.get(doc.customerId) || 'Khách lẻ',
-        doc.employeeName, ERP.paymentMethod(doc), ERP.documentPaidTotal(doc), ERP.transactionStatus(doc)
+        doc.employeeName, ERP.paymentMethod(doc), ERP.grossReceived(doc),
+        ERP.shippingCollected(doc), ERP.documentPaidTotal(doc), ERP.transactionStatus(doc)
       ])
     };
   }
@@ -149,7 +155,7 @@
   function salesSummarySheet(docs, subtitle, {salesOnly = false} = {}) {
     let sales = 0, units = 0, exchanges = 0, sold = 0, extra = 0, cash = 0, bank = 0, cod = 0;
     for (const doc of docs.filter(ERP.isCompletedTransaction)) {
-      const paid = ERP.documentPaidTotal(doc);
+      const paid = ERP.grossReceived(doc);
       if (doc.type === 'sale') { sales++; sold += paid; units += (doc.items || []).reduce((total, item) => total + item.qty,0); }
       if (doc.type === 'exchange') { exchanges++; extra += paid; }
       const method = ERP.paymentMethod(doc);
@@ -158,7 +164,8 @@
       if (method === 'COD') cod += paid;
     }
     const total = sold + extra;
-    const rows = [['Thực thu từ bán hàng', sold, 'money']];
+    const freight=docs.filter(ERP.isCompletedTransaction).reduce((n,d)=>n+ERP.shippingCollected(d),0);
+    const rows = [['Thực thu từ bán hàng', sold, 'money'],['Phí vận chuyển',freight,'money'],['Sau phí vận chuyển',total-freight,'money']];
     if (!salesOnly) rows.push(['Chênh lệch đổi hàng đã thu', extra, 'money'], ['Phiếu đổi hàng', exchanges, 'integer']);
     const payments = [['Tiền mặt', cash, 'money'], ['Chuyển khoản', bank, 'money']];
     if(cod) payments.push(['COD',cod,'money']);

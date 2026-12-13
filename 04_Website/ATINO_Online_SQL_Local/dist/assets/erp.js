@@ -27,6 +27,9 @@
   const paidTotal = doc => doc.type==='exchange'
     ? Number.isSafeInteger(doc.extraPaid)&&doc.extraPaid>=0?doc.extraPaid:Number.isSafeInteger(doc.total)&&doc.total>=0?doc.total:0
     : isVoidedSale(doc)?0:Number.isSafeInteger(doc.total)?doc.total:Math.max(0,grossTotal(doc)-(doc.discount||0));
+  // Only count freight once the store has actually collected it.
+  const shippingCollected = doc => doc.channel==='online' && doc.collected>0 && !doc.bankReview ? Number(doc.shippingFee)||0 : 0;
+  const grossReceived = doc => paidTotal(doc) + shippingCollected(doc);
   function paymentMethod(doc) {
     if (isVoidedSale(doc)) return '—';
     if (doc.type === 'exchange' && paidTotal(doc) === 0) return 'Không thu thêm';
@@ -34,7 +37,8 @@
   }
   function transactionStatus(doc) {
     if(doc.channel==='online'){
-      if(doc.paymentStatus==='confirmed')return 'Đã thu COD';
+      if(doc.bankReview)return 'Cần đối soát';
+      if(doc.paymentStatus==='confirmed')return doc.method==='COD'?'Đã thu COD':'Đã thanh toán · payOS';
       return ({approved:'Chờ giao',shipping:'Đang giao',delivered:'Đã giao · Chưa thu',cancelled:'Đã hủy',failed:'Giao thất bại',returned:'Đã hoàn hàng'})[doc.webStatus]||'Chưa thu';
     }
     if (isVoidedSale(doc)) return 'Đã hủy';
@@ -849,7 +853,7 @@
     const soldItems = [], exchanges = [];
     let unitsSold = 0, exchangePaid = 0, cash = 0, bank = 0;
     for(const d of transactions) {
-      const paid = paidTotal(d), method = paymentMethod(d);
+      const paid = grossReceived(d), method = paymentMethod(d);
       if (method === 'Tiền mặt') cash += paid;
       if (method === 'Chuyển khoản') bank += paid;
       const dt=nowDay(d.when);const n=period==='year'?Number(dt.slice(5,7))-1:period==='month'?Number(dt.slice(8,10))-1:Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',hourCycle:'h23'}).format(d.when));if(buckets[n])buckets[n].value+=paid;
@@ -890,7 +894,7 @@
     const activeCodes=new Set(data.products.filter(p=>p.active!==false).map(p=>p.code));
     const sumType=t=>docs.filter(d=>d.type===t && d.receiptStatus!=='pending').flatMap(d=>d.items).reduce((s,i)=>s+i.qty,0);
     return {
-      revenue: transactions.reduce((sum, doc) => sum + paidTotal(doc), 0),
+      revenue: transactions.reduce((sum, doc) => sum + grossReceived(doc), 0),
       orderCount: sales.length, exchangeCount: exchanges.length, exchangePaid, unitsSold,
       totalStock: data.balances.reduce((sum, row) => sum + row.total, 0),
       productCount: activeCodes.size,
@@ -902,5 +906,5 @@
       stockValue, unknownCostUnits, pendingReceiptCount, uncostedReceiptUnits
     };
   }
-  window.AtinoERP={exchangeInvoice,getShiftSummary,closeShift,promotionUsed,isCompletedTransaction,workSlots,matchesSlot,updateWorkDay,birthdayReduction,editedSaleDiscount,isVoidedSale,linkedExchangeIds,saleLineExchanges,editSale,documentPeople,revenueEmployee,snapshot,checkoutData,categories:window.AtinoCatalog?.categories||Object.keys(CATEGORIES),sizesFor,unitFor,references:window.AtinoCatalog?.references||[],today:nowDay,money:n=>fmt.format(n||0),inventory:stockMap,summarizeStock,monthlyUnitsSold,stockThreshold,lowStockSizes,stockAttention,isInternalDestination,metrics,documentPaidTotal:paidTotal,paymentMethod,transactionStatus,salePaidItems,salePrice,promotionStatus,savePromotion,saveProduct,saveStockNote,saveSupplier,saveCustomer,saveEmployee,saveShift,deleteShift,saveSettings,saveStockDocument,previewReceipt,previewDispatch,completeReceiptCost,quoteSale,saveSale,exchangeReasons,quoteExchange,saveExchange,employeeFields};
+  window.AtinoERP={grossReceived,shippingCollected,exchangeInvoice,getShiftSummary,closeShift,promotionUsed,isCompletedTransaction,workSlots,matchesSlot,updateWorkDay,birthdayReduction,editedSaleDiscount,isVoidedSale,linkedExchangeIds,saleLineExchanges,editSale,documentPeople,revenueEmployee,snapshot,checkoutData,categories:window.AtinoCatalog?.categories||Object.keys(CATEGORIES),sizesFor,unitFor,references:window.AtinoCatalog?.references||[],today:nowDay,money:n=>fmt.format(n||0),inventory:stockMap,summarizeStock,monthlyUnitsSold,stockThreshold,lowStockSizes,stockAttention,isInternalDestination,metrics,documentPaidTotal:paidTotal,paymentMethod,transactionStatus,salePaidItems,salePrice,promotionStatus,savePromotion,saveProduct,saveStockNote,saveSupplier,saveCustomer,saveEmployee,saveShift,deleteShift,saveSettings,saveStockDocument,previewReceipt,previewDispatch,completeReceiptCost,quoteSale,saveSale,exchangeReasons,quoteExchange,saveExchange,employeeFields};
 })();

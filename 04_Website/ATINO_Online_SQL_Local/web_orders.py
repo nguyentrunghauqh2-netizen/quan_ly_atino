@@ -45,6 +45,7 @@ class Orders:
             if not order:
                 continue
             order.update(payment='payOS',bankPaid=pay['received'],bankReview=bool(pay['review']))
+            order['expiresAt']=pay['expires']
             if not staff and not pay['received'] and not pay['review'] and order['status']=='pending' and pay['expires']>now():
                 order['checkoutUrl']='https://pay.payos.vn/web/'+pay['link']
         for line in self.rows(self.conn,'SELECT l.* FROM dbo.WebLine l JOIN dbo.WebOrder o ON o.code=l.code '+where,*args):
@@ -162,7 +163,11 @@ class Orders:
             data=self.read('WHERE o.request_id=? AND ISNULL(o.customer,-1)=?',(b['requestId'],owner or -1))
             if not data:
                 raise ValueError('Không tìm thấy đơn.')
-            return {k:data[0][k] for k in ('code','total','status','shippingFee','grandTotal','payment','bankPaid','bankReview','checkoutUrl') if k in data[0]}
+            result={k:data[0][k] for k in ('code','total','status','shippingFee','grandTotal','payment','bankPaid','bankReview','checkoutUrl','expiresAt') if k in data[0]}
+            if result.get('checkoutUrl'):
+                from payos_live import receipt_instructions
+                receipt_instructions(self.conn,result)
+            return result
         if type(owner)!=int or owner<1:
             raise ValueError('Cần đăng nhập.')
         if op=='list':
@@ -183,6 +188,15 @@ def attach(app,core,db,rows,prices,secret):
             result=Orders(conn,rows,prices).viewer(c,op,request.get_json())
         return jsonify(result),200,{'Cache-Control':'no-store'}
 
+    @app.get('/online-api/web-orders/version')
+    @core.login_required
+    def order_version():
+        if session['user']['vaitro'] not in ('QUAN_LY','NHAN_VIEN'):
+            return '',403
+        with closing(db.connect()) as conn:
+            seq=conn.cursor().execute('SELECT ISNULL(MAX(seq),0) FROM dbo.WebEvent').fetchval()
+            return jsonify(seq=seq),200,{'Cache-Control':'no-store'}
+
     @app.post('/online-api/web-orders')
     @core.login_required
     def manage_order():
@@ -195,19 +209,24 @@ def attach(app,core,db,rows,prices,secret):
         return jsonify(ok=True)
 
 def add_sales(state,documents,conn,rows,manager):
-    """Chiếu đơn đã duyệt vào Hóa đơn bán. Chỉ tiền hàng đã thu mới là doanh thu."""
+    """Hiện đơn đã duyệt hoặc đã nhận tiền qua payOS. Chỉ tiền hàng đã thu mới là doanh thu."""
     if manager or state.get("user",{}).get("role")=="employee":
         orders=Orders(conn,rows,None).read(staff=True)
         state['webOrders']=orders
         for order in orders:
             approved=next((e for e in order['history'] if e['event']=='approved'),None)
-            if not approved:
+            # Receiving a bank transfer does not approve or dispatch the order.
+            bank=order.get('bankPaid')
+            if not approved and not bank:
                 continue
-            paid=order['paid_at']
+            paid=bank or order['paid_at']
+            review=bool(order.get('bankReview'))
+            confirmed=bool(paid and not review)
             items=[dict(code=l['variant'],name=l['name'],size=l['size'],qty=l['qty'],unitPrice=l['price'],
                         lineTotal=l['price']*l['qty'],paidTotal=l['price']*l['qty']) for l in order['items']]
             documents.append(dict(type='sale',id=order['code'],channel='online',method='Chuyển khoản' if order['payment']=='payOS' else 'COD',items=items,
-                when=paid or approved['at_ms'],employeeName=approved['actor'],employeeId='',shiftId='',
-                customerName=order['delivery']['name'],total=order['total'] if paid else 0,
+                when=paid or approved['at_ms'],employeeName=approved['actor'] if approved else 'payOS',employeeId='',shiftId='',
+                customerName=order['delivery']['name'],total=order['total'] if confirmed else 0,
+                collected=order['grandTotal'] if paid else 0,shippingFee=order['fee'],bankReview=review,
                 gross=order['total'],discount=0,subtotal=order['total'],cashAdjustment=0,
-                paymentStatus='confirmed' if paid else 'unpaid',webStatus=order['status']))
+                paymentStatus='review' if review else 'confirmed' if confirmed else 'unpaid',webStatus=order['status']))

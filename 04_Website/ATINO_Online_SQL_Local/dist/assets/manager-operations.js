@@ -57,7 +57,8 @@
   }
 
   function status(doc) {
-    if(doc.channel==='online')return M.badge(webLabels[doc.webStatus]+(doc.paymentStatus==='confirmed'?' · Đã thu':' · Chưa thu'),doc.paymentStatus==='confirmed'?'green':'neutral');
+    if(doc.channel==='online' && doc.bankReview)return M.badge('Cần đối soát','amber');
+    if(doc.channel==='online')return M.badge(webLabels[doc.webStatus]+(doc.paymentStatus==='confirmed'?' · Đã thanh toán':' · Chưa thu'),doc.paymentStatus==='confirmed'?'green':'neutral');
     if (ERP.isVoidedSale(doc)) return M.badge('Đã hủy', 'neutral');
     if (doc.type === 'receipt') return M.badge('Nhập kho', 'green');
     if (doc.type === 'dispatch') return M.badge('Xuất kho', 'amber');
@@ -1720,8 +1721,9 @@
     const sales = transactions.filter(doc => doc.type === 'sale');
     const label = M.isManager ? 'Doanh thu thực thu' : 'Thực thu · Quầy của bạn và online';
     const month = M.data.storeMonth;
-    const storeTotal = !M.isManager && month ? stat('Doanh thu cửa hàng', M.money(month.revenue), 'Tháng ' + month.period.split('-').reverse().join('/')) : '';
-    return storeTotal + stat(label, M.money(sum(transactions, paidTotal)), 'Gồm tiền bán và tiền bù đổi', 'all', true) +
+    const storeTotal = !M.isManager && month ? stat('Doanh thu cửa hàng', M.money(month.revenue), month.shippingFees ? 'Phí vận chuyển '+M.money(month.shippingFees) : 'Tháng ' + month.period.split('-').reverse().join('/')) : '';
+    const revenue=sum(transactions, ERP.grossReceived);
+    return storeTotal + stat(label, M.money(revenue), M.revenueNote(transactions,revenue), 'all', true) +
       stat('Hóa đơn chờ', '—', M.isManager?'Chờ in tại quầy':'Phiếu bạn gửi tại quầy', 'print-queue') +
       stat('Hóa đơn bán hàng', sales.length, 'Đã thanh toán', 'sale') +
       stat('Sản phẩm đã bán', sum(sales, quantity), 'Từ hóa đơn bán gốc', 'sale');
@@ -1736,14 +1738,14 @@
       (M.isManager ? '<span class="op-sale-mark op-sale-marked-edited">Đã sửa</span>' : '') +
       '<span class="op-sale-mark op-sale-marked-exchanged">Đã đổi trả</span></span>';
     return '<p class="op-result-count op-sales-count"><span>' + docs.length + ' hóa đơn bán phù hợp</span>' +
-      legend + '</p><div class="am-table-wrap"><table class="am-table"><thead><tr><th>Hóa đơn</th><th>Kênh</th><th>Khách hàng</th><th>Thực thu</th><th>Thanh toán</th><th>Tình trạng</th><th></th></tr></thead><tbody>' + docs.map(doc => {
+      legend + '</p><div class="am-table-wrap"><table class="am-table"><thead><tr><th>Hóa đơn</th><th>Kênh</th><th>Khách hàng</th><th>Doanh thu</th><th title="Đã bao gồm trong doanh thu">Phí vận chuyển</th><th>Thanh toán</th><th>Tình trạng</th><th></th></tr></thead><tbody>' + docs.map(doc => {
       const edit = canEditInvoice(doc) ? ' <button type="button" class="am-btn secondary small" data-op-edit-invoice="'+E(doc.id)+'" aria-label="Sửa hóa đơn '+E(doc.id)+'">Sửa</button>' : '';
       const invoice = markedSaleLink(doc, exchangedInvoices.has(String(doc.id)));
       const view = '<button type="button" class="am-btn secondary small" data-op-sale-detail="'+E(doc.id)+'" aria-label="Xem hóa đơn '+E(doc.id)+'">Xem</button>';
       const print = doc.channel!=='online' && canPrintAtCounter() && ERP.isCompletedTransaction(doc) ?
         ' <button type="button" class="am-btn secondary small" data-op-print-sale="'+E(doc.id)+'" aria-label="In hóa đơn '+E(doc.id)+'">In</button>' : '';
       const actions = '<div class="op-sale-row-actions">'+view+edit+print+'</div>';
-      return '<tr><td><div class="op-doc-title">' + invoice + '<span class="am-muted">' + E(dateText(doc.when)) + '</span></div></td><td>'+(doc.channel==='online'?'Online':'Tại quầy')+'</td><td>' + E(invoiceCustomer(doc)) + '</td><td><strong>' + M.money(paidTotal(doc)) + '</strong></td><td>' + E(methodText(doc)) + '</td><td>' + status(doc) + '</td><td>' + actions + '</td></tr>';
+      return '<tr><td><div class="op-doc-title">' + invoice + '<span class="am-muted">' + E(dateText(doc.when)) + '</span></div></td><td>'+(doc.channel==='online'?'Online':'Tại quầy')+'</td><td>' + E(invoiceCustomer(doc)) + '</td><td>' + M.collectionText(doc) + '</td><td class="am-nowrap">' + M.feeText(doc) + '</td><td>' + E(methodText(doc)) + '</td><td>' + status(doc) + '</td><td>' + actions + '</td></tr>';
     }).join('') + '</tbody></table></div>';
   }
 
@@ -1848,7 +1850,7 @@
     const now = Date.parse(ERP.today() + 'T00:00:00+07:00');
     const exchanges = exchangeDocuments();
     return newest((M.data.movements || []).filter(doc => {
-      if (doc.type !== 'sale' || ERP.isVoidedSale(doc) || !day(doc.when)) return false;
+      if (doc.type !== 'sale' || (doc.channel==='online' && (doc.webStatus!=='delivered' || !ERP.isCompletedTransaction(doc))) || ERP.isVoidedSale(doc) || !day(doc.when)) return false;
       const age = (now - Date.parse(day(doc.when) + 'T00:00:00+07:00')) / 86400000;
       return age >= 0 && age <= 30 && invoiceRemainder(doc,exchanges).some(row => row.remaining > 0);
     }));

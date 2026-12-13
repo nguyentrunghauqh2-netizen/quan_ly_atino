@@ -175,14 +175,18 @@ def store_month_summary(conn):
         WHERE h.TRANGTHAI=N'HOAN_TAT' AND h.THOIGIANLAP>=? AND h.THOIGIANLAP<=?
         GROUP BY d.MACTSP
     """, start, now)
-    online=rows(conn,"""SELECT l.variant,l.qty,l.price FROM dbo.WebLine l JOIN dbo.WebOrder o ON o.code=l.code
-        WHERE o.paid_at>=? AND o.paid_at<=?""",timestamp(start+'T00:00:00'),timestamp(now))
+    online=rows(conn,"""SELECT o.code,o.fee,l.variant,l.qty,l.price FROM dbo.WebLine l JOIN dbo.WebOrder o ON o.code=l.code
+        LEFT JOIN dbo.WebPayOS p ON p.code=o.code
+        WHERE ISNULL(p.review,0)=0 AND COALESCE(p.received,o.paid_at) BETWEEN ? AND ?""",timestamp(start+'T00:00:00'),timestamp(now))
     totals={line["mactsp"]:line["qty"] for line in sold}
+    # A single shipping charge per order, including orders with multiple variants.
+    fees=sum({line["code"]:line["fee"] for line in online}.values())
+    revenue+=fees
     for line in online:
         revenue+=line["qty"]*line["price"]
         totals[line["variant"]]=totals.get(line["variant"],0)+line["qty"]
     return {"period": start[:7], "revenue": revenue,
-            "soldByVariant": totals}
+            "soldByVariant": totals,"shippingFees":fees}
 
 
 def snapshot(conn):

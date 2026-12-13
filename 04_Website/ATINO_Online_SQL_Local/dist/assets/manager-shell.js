@@ -68,11 +68,44 @@ function savedRoute(user){
 }
 
 let app, view, renderToken = 0, toastTimer;
+let checkingOrders=false;
+function canSyncOrders(){
+ return M.data && !app.hidden && !document.hidden && ['overview','sales','weborders','webreturns'].includes(M.route)
+  && !document.querySelector('dialog[open],input:focus,textarea:focus,select:focus,[data-am-refresh]:disabled');
+}
+async function syncOrders(){
+ if(checkingOrders || !canSyncOrders())return;
+ checkingOrders=true;
+ const previous=M.data;
+ try{
+  const {seq}=await window.AtinoSql.api('web-orders/version');
+  if(previous!==M.data || !canSyncOrders())return;
+  const last=(previous.webOrders||[]).reduce((max,o)=>Math.max(max,Number(o.history?.at(-1)?.seq||0)),0);
+  if(Number(seq)>last){
+   const next=await ERP.snapshot();
+   if(previous===M.data && canSyncOrders())await M.refresh(next);
+  }
+ }catch{/* Retry when the store connection is restored. */}
+ finally{checkingOrders=false;}
+}
+setInterval(syncOrders,8000);
+window.addEventListener('focus',syncOrders);
 const inventoryFilters = {search:'',category:'',source:''};
 let inventoryViewKey, inventoryScrollToRestore = null;
 const M = window.AtinoManager = {
  dateInput:vietnameseDateInput, data:null, route:'overview', period:'month', periodValue:ERP.today().slice(0,7), ERP,
  get isManager(){return currentUser?.role === 'manager';},
+ revenueNote(docs,revenue){
+  const fees=docs.reduce((sum,doc)=>sum+ERP.shippingCollected(doc),0);
+  return fees ? 'Phí vận chuyển '+M.money(fees)+' · Sau phí '+M.money(revenue-fees) : 'Gồm tiền bán và tiền bù đổi';
+ },
+ collectionText(doc){
+  return '<strong>'+M.money(ERP.grossReceived(doc))+'</strong>';
+ },
+ feeText(doc){
+  const fee=ERP.shippingCollected(doc);
+  return fee ? M.money(fee) : '—';
+ },
  esc:e, money:value=>currency.format(n(value)), today:()=>ERP.today(),
  date:value=>{
   if (value === null || value === undefined || value === '') return '—';
@@ -361,12 +394,12 @@ function transactionMoment(when) {
  return Number.isFinite(time.getTime())?transactionTime.format(time):'Chưa ghi nhận';
 }
 function transactionTable(docs, empty, showSeller = false, productCode = '') {
- return overviewTable(['Mã giao dịch','Ngày giờ lập','Nhân viên','Thanh toán','Thực thu','Tình trạng'], docs.map(doc=>`<tr>
+ return overviewTable(['Mã giao dịch','Ngày giờ lập','Nhân viên','Thanh toán','Doanh thu','Phí vận chuyển','Tình trạng'], docs.map(doc=>`<tr>
   <td>${transactionCode(doc.id,productCode)}</td>
   <td class="am-nowrap">${e(transactionMoment(doc.when))}</td>
   <td>${e(ERP.documentPeople(doc,M.data.staff)[0][1])}</td>
   <td>${e(ERP.paymentMethod(doc))}</td>
-  <td class="am-right am-nowrap"><strong>${M.money(ERP.documentPaidTotal(doc))}</strong></td>
+  <td class="am-right">${M.collectionText(doc)}</td><td class="am-right am-nowrap">${M.feeText(doc)}</td>
   <td>${M.badge(ERP.transactionStatus(doc),doc.type==='exchange'?'blue':'green')}</td>
  </tr>`), empty);
 }
@@ -380,7 +413,7 @@ function showEmployeeSales(code, name, type = 'sale') {
   if (code) return owner.code === code;
   return !owner.code && (owner.name || 'Chưa ghi nhận') === name;
  });
- const total = invoices.reduce((sum,doc)=>sum+ERP.documentPaidTotal(doc),0);
+ const total = invoices.reduce((sum,doc)=>sum+ERP.grossReceived(doc),0);
  const period = Reports.periodLabel(M.period,M.periodValue);
  M.dialog({title:label+' · '+name,wide:true,
   body:`<div class="am-figure-summary"><span>${e(period)}</span><strong>${number.format(invoices.length)} ${unit} · ${isExchange?'Thu chênh lệch ':''}${M.money(total)}</strong></div>${transactionTable(invoices,'Nhân viên chưa có '+label.toLocaleLowerCase('vi')+' trong kỳ này',!isExchange)}`
@@ -567,7 +600,7 @@ M.register('overview',{
   const issues=ERP.stockAttention(M.data);
   return `${overviewToolbar()}
    <div class="am-stat-grid am-overview-cards">
-    ${overviewCard('Doanh thu thực thu',M.money(s.revenue),'wallet','revenue','Gồm tiền bán và tiền bù đổi',true)}
+    ${overviewCard('Doanh thu thực thu',M.money(s.revenue),'wallet','revenue',M.revenueNote(s.transactions,s.revenue),true)}
     ${overviewCard('Hóa đơn bán',number.format(s.orderCount),'sales','orders','Đã thanh toán')}
     ${overviewCard('Phiếu đổi hàng',number.format(s.transactions.filter(d=>d.type==='exchange').length),'returns','exchange','Đã xử lý')}
     ${overviewCard('Sản phẩm đã bán',number.format(s.unitsSold),'shopping','sold','Theo hóa đơn gốc')}
@@ -581,7 +614,7 @@ M.register('overview',{
     </section>
     ${renderAttention(issues)}
    </div>
-   <div class="am-grid am-dashboard-lower">${topProductsPanel(s.topProducts)}${paymentPanel(s.cash,s.bank,s.transactions.filter(d=>d.method==='COD').reduce((sum,d)=>sum+ERP.documentPaidTotal(d),0))}</div>
+   <div class="am-grid am-dashboard-lower">${topProductsPanel(s.topProducts)}${paymentPanel(s.cash,s.bank,s.transactions.filter(d=>d.method==='COD').reduce((sum,d)=>sum+ERP.grossReceived(d),0))}</div>
    ${employeeRevenueTable(s.employeeRevenue)}
    <section class="am-panel">
     <div class="am-panel-head"><h2>Giao dịch gần đây</h2><button class="am-btn ghost small" type="button" data-go="sales">Hóa đơn bán</button></div>

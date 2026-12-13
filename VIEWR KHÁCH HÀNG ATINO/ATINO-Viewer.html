@@ -1032,7 +1032,44 @@ dialog:has(.member .history){width:min(540px,94vw)}
  .payment .sumPay strong{font-size:19px}
  .payment .sumPay,.amountList>div{gap:6px;flex-wrap:wrap}
  .bookBar h2{font-size:18px}
-}</style><style>#catalogWarning{margin:0;padding:12px;background:#fff1d6;color:#704616;text-align:center}.sizes,.tones,.colors,.collectionHead nav{flex-wrap:wrap}.filterboard{max-height:65vh;overflow:auto}.collectionHead{flex-wrap:wrap}.collectionHead nav{min-width:0}.collectionHead nav a{white-space:normal}.sizes button{min-width:40px;width:auto;padding:4px 8px}</style></head><body><header class="shop-head">
+}</style><style>#catalogWarning{margin:0;padding:12px;background:#fff1d6;color:#704616;text-align:center}.sizes,.tones,.colors,.collectionHead nav{flex-wrap:wrap}.filterboard{max-height:65vh;overflow:auto}.collectionHead{flex-wrap:wrap}.collectionHead nav{min-width:0}.collectionHead nav a{white-space:normal}.sizes button{min-width:40px;width:auto;padding:4px 8px}</style><style>
+#page .payReceipt{width:min(890px,92%);margin:clamp(24px,4vw,60px) auto 64px;color:#191919;font-size:15px;line-height:1.5;text-align:left;font-variant-numeric:tabular-nums}
+.payReceipt *{box-sizing:border-box}
+.payReceipt .payTop,.payReceipt .payRow,.payReceipt .payNav,.payReceipt .payValue{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.payReceipt .payTop{margin-bottom:22px;flex-wrap:wrap}
+#page .payReceipt h1{font-size:clamp(23px,3vw,30px);font-weight:600;line-height:1.3;margin:4px 0;text-transform:none;letter-spacing:-.5px}
+.payReceipt .payTag{font-size:12px;letter-spacing:1.4px;font-weight:600;text-transform:uppercase;color:#686868}
+.payReceipt .payClock{background:#fff6e6;color:#85510d;padding:7px 12px;border-radius:6px;font-size:14px}
+.payReceipt .payGrid{display:grid;grid-template-columns:42% 58%;border:1px solid #dedede;border-radius:12px;overflow:hidden}
+.payReceipt .payScan{text-align:center;background:#f7f7f6;padding:28px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.payReceipt .payScan img{width:min(230px,100%);height:auto;aspect-ratio:1;display:block;border:1px solid #e4e4e4;border-radius:8px;background:white}
+.payReceipt .payScan small,.payReceipt .payNote{font-size:14px;color:#555;line-height:1.55}
+.payReceipt .payScan a{background:#111;color:white;padding:12px 18px;border-radius:5px;width:min(100%,250px);font-weight:600;text-decoration:none}
+.payReceipt .payDetails{padding:26px 30px;min-width:0}
+.payReceipt .payRow{padding:7px 0;align-items:baseline}
+.payReceipt .payRow>span:first-child{color:#606060;flex-shrink:0}
+.payReceipt .payValue{text-align:right;min-width:0;gap:7px;justify-content:flex-end;overflow-wrap:anywhere;font-weight:600}
+.payReceipt .payTotal{border-top:1px solid #dedede;margin-top:8px;padding:16px 0 6px;font-size:17px}
+.payReceipt .payTotal strong{font-size:24px}
+.payReceipt .payRule{margin:18px 0;border:0;border-top:1px solid #dedede}
+.payReceipt .payCopy{padding:4px 6px;display:inline-flex;align-items:center;justify-content:center;border:0;background:#f0f0f0;border-radius:4px;min-width:30px;min-height:30px;font-size:12px;color:#333;cursor:pointer}
+.payReceipt .payCopy:hover{background:#ddd}
+.payReceipt .payNote{margin:14px 0 0}
+.payReceipt .payNav{margin-top:20px;flex-wrap:wrap}
+.payReceipt .payNav a{color:#222;text-decoration:underline;text-underline-offset:4px}
+.payReceipt .payDone{padding:25px;border:1px solid #dedede;border-radius:10px;max-width:560px;margin:auto}
+.payReceipt .payMsg{min-height:20px;font-size:13px;color:#236546}
+@media(max-width:720px){
+#page .payReceipt{width:calc(100% - 32px);font-size:14px}
+.payReceipt .payGrid{grid-template-columns:100%}
+.payReceipt .payScan,.payReceipt .payDetails,.payReceipt .payDone{padding:18px}
+.payReceipt .payRow{gap:6px;flex-wrap:wrap}
+.payReceipt .payValue{margin-left:auto}
+.payReceipt .payScan img{width:198px}
+.payReceipt .payTotal strong{font-size:21px}
+.payReceipt .payClock{font-size:13px}
+}
+</style></head><body><header class="shop-head">
 <div class="top"><div class="frame"><span class="address">42 Bến Nghé, Huế</span><div class="userbar">
 <button id="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg><span>Đăng nhập</span></button>
 <button id="basket" aria-haspopup="dialog"><i class="bag-icon"></i>Giỏ hàng <b>(<span id="count">0</span>)</b></button><a id="trackLink" href="#/theo-doi-don-hang">Theo dõi đơn hàng</a></div></div></div>
@@ -2426,6 +2463,42 @@ function homePage(){
  window.scrollTo(0,0);
 }
 let receiptKey=null;
+function bankReceipt(o){
+ const {subtotal,fee,grand}=amountInfo(o);
+ const bank=o.transfer,member=o.member,paid=!!o.bankPaid,review=o.bankReview;
+ const pending=o.status==='pending'&&!paid&&!review;
+ const valid=pending&&o.expiresAt>Date.now()&&/^https:\/\/pay\.payos\.vn\/web\/[a-f0-9]{32}$/.test(o.checkoutUrl);
+ const title=review?'Đang đối soát giao dịch':paid?'Đã nhận thanh toán':o.status==='cancelled'?'Đơn hàng đã hủy':valid?'Thanh toán chuyển khoản':pending?'Mã thanh toán đã hết hạn':'Thông tin thanh toán';
+ const row=(label,value,copy='',cls='')=>`<div class="payRow ${cls}"><span>${label}</span><div class="payValue"><strong>${esc(value)}</strong>${copy?`<button type="button" class="payCopy" aria-label="Sao chép ${label.toLowerCase()}" title="Sao chép" data-value="${esc(copy)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V3H3v13h2"/></svg></button>`:''}</div></div>`;
+ const amounts=row('Tiền hàng',money(subtotal))+row('Phí vận chuyển',money(fee))+row(paid?'Đã thanh toán':valid?'Cần thanh toán':'Tổng đơn hàng',money(grand),valid?String(grand):'','payTotal');
+ const note=review?'Vui lòng chờ cửa hàng đối soát. Không chuyển thêm tiền.':paid?'Cảm ơn bạn đã mua sắm tại ATINO!':pending?'Nếu bạn đã chuyển khoản, hãy chờ cập nhật hoặc liên hệ cửa hàng. Không chuyển lại.':'Không cần chuyển khoản cho đơn này.';
+ page.innerHTML=`<section class="payReceipt"><header class="payTop"><div><div class="payTag">Đơn hàng ${esc(o.code)} · payOS</div><h1>${title}</h1></div>${valid?'<div class="payClock">Còn lại <b id="payTime"></b></div>':''}</header>
+ ${valid?`<div class="payGrid"><div class="payScan"><strong>${bank?'Quét QR bằng ứng dụng ngân hàng':'Quét bằng camera để mở payOS'}</strong>
+ ${o.qrImage?'<img src="'+esc(o.qrImage)+'" alt="'+(bank?'QR chuyển khoản':'QR mở trang payOS')+'">':''}
+ <a href="${esc(o.checkoutUrl)}" target="_blank" rel="noopener noreferrer">Mở mã QR trên payOS ↗</a>
+ <small>Trang tự cập nhật khi nhận được tiền.</small></div>
+ <div class="payDetails"><div class="payTag">Chi tiết đơn hàng</div>${amounts}<hr class="payRule">
+ <div class="payTag">Thông tin chuyển khoản</div>
+ ${bank?row('Ngân hàng',bank.bank)+row('Người nhận',bank.name)+row('Số tài khoản',bank.account,bank.account)+row('Nội dung',bank.memo,bank.memo):''}
+ <p class="payNote">${bank?'Giữ nguyên số tiền và nội dung chuyển khoản để hệ thống xác nhận tự động.':'Mở payOS để xem tài khoản nhận, nội dung chuyển khoản và mã QR ngân hàng.'}</p>
+ <div class="payMsg" role="status"></div></div></div>`:`<div class="payDone">${amounts}<p class="payNote">${note}</p></div>`}
+ <nav class="payNav"><a href="#/">← Tiếp tục mua sắm</a>${member?'<a href="#/theo-doi-don-hang">Đơn của tôi →</a>':''}</nav></section>`;
+ if(!valid)return;
+ for(const btn of page.querySelectorAll('.payCopy'))btn.onclick=async()=>{
+  const msg=page.querySelector('.payMsg');
+  try{await navigator.clipboard.writeText(btn.dataset.value);msg.textContent='Đã sao chép.'}
+  catch{msg.textContent='Hãy chọn và sao chép thủ công.'}
+ };
+ const clock=page.querySelector('#payTime');
+ function countdown(){
+  const s=Math.ceil((o.expiresAt-Date.now())/1000);
+  if(!clock.isConnected)return;
+  if(s<=0){bankReceipt(o);return}
+  clock.textContent=[Math.floor(s/60),s%60].map(x=>String(x).padStart(2,'0')).join(':');
+  setTimeout(countdown,1000);
+ }
+ countdown();
+}
 function receiptPage(){
  document.title='Trạng thái đặt hàng · ATINO';
  page.innerHTML='<div class="empty">Đang kiểm tra đơn hàng…</div>';
@@ -2442,6 +2515,7 @@ function receiptPage(){
    const order=await viewerApi('receipt',{requestId:key});
    if(!current()||previous===JSON.stringify(order))return;
    previous=JSON.stringify(order);
+  if(order.payment==="payOS"){bankReceipt(order);return}
   const receiptStatus=({pending:'Chờ xác nhận',approved:'Đã duyệt',preparing:'Đang chuẩn bị',shipping:'Đang giao',delivered:'Đã giao',failed:'Giao thất bại',returned:'Đã hoàn hàng',rejected:'Đã từ chối',cancelled:'Đã hủy'})[order.status]||'Đã ghi nhận';
   page.innerHTML=`<section class="confirmed"><h1>${order.payment==='payOS'&&!order.bankPaid&&order.status==='pending'?'Đơn hàng chờ thanh toán':order.status==='pending'?'Đặt hàng thành công!':'Thông tin đơn hàng'}</h1><div><p>Mã đơn hàng <strong>${esc(order.code)}</strong> · ${esc(receiptStatus)}</p>${invoiceAmounts(order)}${paymentLink(order)}<p>${esc(paymentText(order))}</p>${order.status==='pending'&&(order.payment!=='payOS'||order.bankPaid)?'<p>Chúng tôi sẽ gọi để xác nhận đơn hàng.</p>':''}<p>Cảm ơn bạn đã mua sắm tại ATINO!</p></div>
   <a href="#/">Quay lại trang sản phẩm</a>${order.member?'<button id="myOrders">Đơn của tôi</button>':''}</section><div class="shopBanner paper" role="img" aria-label="Cửa hàng ATINO" style="background-position:0 14%"></div>`;

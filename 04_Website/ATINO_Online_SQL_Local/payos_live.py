@@ -23,6 +23,42 @@ def api(path, body=None):
             raise RuntimeError('payOS rejected request')
         return obj
 
+def save_instructions(data):
+    """Called only after validation of the signed creation response."""
+    from payos_setup import crypt
+    fields = ('paymentLinkId','amount','bin','accountName','accountNumber','description','qrCode')
+    if not all(data.get(k) for k in fields):
+        return None
+    return crypt(json.dumps({k:data[k] for k in fields},ensure_ascii=False).encode())
+
+
+def receipt_instructions(conn, order):
+    from counter_payos import qr_image
+    from payos_setup import crypt
+    url=order['checkoutUrl']
+    link=url.rsplit('/',1)[-1]
+    row=conn.cursor().execute("""SELECT instructions FROM dbo.WebPayOS
+        WHERE code=? AND link=? AND amount=? AND received IS NULL AND review=0 AND expires>?""",
+        order['code'],link,order['grandTotal'],now()).fetchone()
+    if not row:
+        order.pop('checkoutUrl',None)
+        return
+    if row[0]:
+        try:
+            d=json.loads(crypt(bytes(row[0]),decrypt=True))
+            if d['paymentLinkId']==link and d['amount']==order['grandTotal']:
+                order['transfer']=dict(account=d['accountNumber'],name=d['accountName'],
+                    bank={'970422':'MB Bank'}.get(str(d['bin']),'BIN '+str(d['bin'])),
+                    memo=d['description'])
+                order['qrImage']=qr_image(d['qrCode'])
+                return
+        except (ValueError,KeyError,OSError,TypeError):
+            pass
+    # Older orders only stored a hosted payment link.
+    order.pop('transfer',None)
+    order['qrImage']=qr_image(url)
+
+
 def start(c,code,total):
     if not READY.exists():
         raise ValueError('Chuyển khoản chưa sẵn sàng.')
@@ -42,8 +78,8 @@ def start(c,code,total):
         or data.get('currency')!='VND' or not re.fullmatch('[0-9a-f]{32}',link)
         or data['checkoutUrl']!='https://pay.payos.vn/web/'+link):
         raise ValueError('Không xác minh được link thanh toán.')
-    c.execute('INSERT dbo.WebPayOS(code,order_no,amount,link,expires) VALUES(?,?,?,?,?)',
-              code,no,total+30000,link,expires*1000)
+    c.execute('INSERT dbo.WebPayOS(code,order_no,amount,link,expires,instructions) VALUES(?,?,?,?,?,?)',
+              code,no,total+30000,link,expires*1000,save_instructions(data))
 
 def record(c,no,info,event=None):
     row=c.execute("""SELECT p.code,p.link,p.amount,p.received,p.reference_no,o.status,o.total+o.fee
@@ -123,4 +159,36 @@ def attach(app,db):
     @app.get('/online-api/payos/return')
     @app.get('/online-api/payos/cancel')
     def finish_payment():
-        return Response('<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ATINO</title><main style="margin:15vh auto;padding:24px;max-width:440px;font:18px/1.6 Arial"><h1>Atino</h1>Vui lòng quay lại thẻ đơn hàng để xem trạng thái thanh toán. Đơn chỉ được xác nhận thanh toán sau khi đối soát với payOS.</main>',headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
+        from flask import request
+        from html import escape
+        link=request.args.get('id','')
+        number=request.args.get('orderCode','')
+        title='Kiểm tra thanh toán'
+        text='Quay lại thẻ đơn hàng để xem trạng thái mới nhất.'
+        refresh=''
+        if re.fullmatch('[a-f0-9]{32}',link) and re.fullmatch('[0-9]{13}',number):
+            with closing(db.connect()) as conn:
+                row=conn.cursor().execute("""SELECT p.code,p.amount,p.received,p.review,o.status,p.expires
+                    FROM dbo.WebPayOS p JOIN dbo.WebOrder o ON o.code=p.code
+                    WHERE p.link=? AND p.order_no=?""",link,int(number)).fetchone()
+            if row:
+                code,amount,received,review,status,expires=row
+                text='Đơn '+escape(code)+' · '+format(amount,',').replace(',','.')+' ₫'
+                if review:
+                    title='Cửa hàng đang đối soát'
+                    text+='<br>Không chuyển khoản thêm.'
+                elif received:
+                    title='Đã nhận thanh toán'
+                    text+='<br>Bạn có thể đóng thẻ này và quay lại đơn hàng.'
+                elif status=='cancelled' or expires<=now():
+                    title='Thanh toán đã đóng'
+                else:
+                    title='Đang chờ xác nhận từ payOS'
+                    text+='<br>Nếu đã chuyển khoản, vui lòng không chuyển lại.'
+                    if request.path.endswith('/return'):
+                        refresh='<meta http-equiv="refresh" content="10">'
+        return Response(f'''<!doctype html><html lang="vi"><meta charset="utf-8">
+            <meta name="viewport" content="width=device-width">{refresh}<title>{title} · ATINO</title>
+            <main style="margin:12vh auto;padding:26px;max-width:460px;font:16px/1.7 Arial;color:#202020">
+            <b style="letter-spacing:4px">ATINO</b><h1 style="font-size:26px">{title}</h1>
+            <p>{text}</p></main></html>''',headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
