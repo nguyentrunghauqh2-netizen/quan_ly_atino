@@ -1,0 +1,501 @@
+#manager-app .am-activity {
+  container-type: inline-size;
+}
+
+#manager-app .am-activity-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.2fr) repeat(2, minmax(0, .87fr));
+  align-items: start;
+  gap: 12px 16px;
+  padding: 20px 22px 16px;
+}
+
+#manager-app .am-activity-filter .am-field {
+  gap: 6px;
+}
+
+#manager-app .am-activity-filter .field {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  height: 42px;
+  margin: 0;
+}
+
+#manager-app .am-activity-filter .am-local-date {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#manager-app .am-activity-actions {
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  margin-top: 3px;
+}
+
+#manager-app .am-activity-status {
+  color: #4e6280;
+  padding: 0 22px 12px;
+  margin: 0;
+}
+
+#manager-app .am-activity-status:empty {
+  display: none;
+}
+
+#manager-app .am-activity-results {
+  margin: 0 22px 20px;
+}
+
+#manager-app .am-activity-results .am-table-wrap {
+  border: 1px solid var(--am-border);
+  border-radius: 10px;
+}
+
+#manager-app .am-activity-table {
+  table-layout: fixed;
+  min-width: 640px;
+}
+
+#manager-app .am-activity-col-time { width: 16%; }
+#manager-app .am-activity-col-person { width: 25%; }
+#manager-app .am-activity-col-action { width: 24%; }
+#manager-app .am-activity-col-reference { width: 16%; }
+
+#manager-app .am-activity .am-activity-table :is(th, td) {
+  padding: 10px 14px;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+#manager-app .am-activity-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+#manager-app .am-activity-time,
+#manager-app .am-activity-person {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#manager-app .am-activity-table strong {
+  color: #203652;
+  font-weight: 650;
+}
+
+#manager-app .am-activity-table small,
+#manager-app .am-activity-no-detail {
+  color: #536887;
+  font-size: .8em;
+}
+
+#manager-app .am-activity-time,
+#manager-app .am-activity-reference {
+  font-variant-numeric: tabular-nums;
+}
+
+#manager-app .am-activity-table .am-badge {
+  max-width: 100%;
+  white-space: normal;
+}
+
+#manager-app .am-activity-table tr[data-activity-id] {
+  cursor: pointer;
+}
+
+#manager-app .am-activity-table tr[data-activity-id]:is(:hover, :focus-within) td {
+  background: #f0f6ff;
+}
+
+#manager-app .am-activity-view {
+  cursor: pointer;
+  text-align: left;
+}
+
+#manager-app .am-activity-view svg {
+  width: 14px;
+  height: 14px;
+  margin-inline-start: 3px;
+  flex-shrink: 0;
+}
+
+#manager-app .am-activity-detail {
+  display: grid;
+  gap: 14px;
+  color: #203652;
+}
+
+#manager-app .am-activity-detail h3 {
+  font-weight: 700;
+  margin: 0;
+}
+
+#manager-app .am-activity-facts,
+#manager-app .am-activity-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin: 0;
+}
+
+#manager-app .am-activity-facts > div {
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: #f3f7fc;
+  overflow-wrap: anywhere;
+}
+
+#manager-app .am-activity-facts dt {
+  color: #536887;
+  font-size: .8rem;
+}
+
+#manager-app .am-activity-facts dd {
+  margin: 3px 0 0;
+  font-weight: 600;
+}
+
+#manager-app .am-activity-facts .am-activity-changed {
+  background: #e5efff;
+}
+
+#manager-app .am-activity-snapshot {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 12px;
+  min-width: 0;
+  border: 1px solid var(--am-border);
+  border-radius: 10px;
+}
+
+#manager-app .am-activity-snapshot .am-activity-facts {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#manager-app .am-activity-item-summary {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--am-border);
+  border-radius: 10px;
+}
+
+#manager-app .am-activity-item-summary ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#manager-app .am-activity-item-summary li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(55px, auto);
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--am-border);
+}
+
+#manager-app .am-activity-item-summary li:last-child { border-bottom: 0; }
+#manager-app .am-activity-item-summary p { margin: 0; }
+
+#manager-app .am-activity-change-product {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#manager-app .am-activity-change-product small {
+  display: block;
+  color: #536887;
+}
+
+#manager-app .am-activity-change-tag {
+  padding: 3px 7px;
+  border-radius: 6px;
+  color: #214484;
+  background: #e8f0ff;
+  font-size: .8rem;
+}
+
+#manager-app [data-item-change="added"] .am-activity-change-tag {
+  color: #185b3c;
+  background: #e5f6ec;
+}
+
+#manager-app [data-item-change="removed"] .am-activity-change-tag {
+  color: #902a3b;
+  background: #fcebf0;
+}
+
+#manager-app .am-activity-change-qty {
+  white-space: nowrap;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+#manager-app .am-activity-detail .am-activity-item-changed td {
+  background: #f0f6ff;
+}
+
+#manager-app .am-activity-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px 12px;
+  padding: 11px 12px;
+  border: 1px solid var(--am-border);
+  border-radius: 10px;
+  background: #f3f7fc;
+}
+
+#manager-app .am-activity-total-amounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  margin: 4px 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+#manager-app .am-activity-total-difference {
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #e7edf5;
+  font-weight: 650;
+}
+
+#manager-app [data-total-direction="up"] {
+  color: #185b3c;
+  background: #e5f6ec;
+}
+
+#manager-app [data-total-direction="down"] {
+  color: #902a3b;
+  background: #fcebf0;
+}
+
+#manager-app .am-activity-detail td small {
+  display: block;
+  color: #536887;
+}
+
+#manager-app .am-activity-detail-note {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 7px;
+  background: #f3f7fc;
+}
+
+#manager-app .am-activity-detail-note > span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#manager-app .am-activity-invoice {
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+#manager-app .am-invoice-history {
+  margin: 16px 0;
+  padding: 8px 16px;
+  border: 1px solid var(--am-border);
+  border-radius: 10px;
+  background: #f8faff;
+  font-size: 14px;
+}
+
+#manager-app .am-dialog .am-invoice-history h3 {
+  margin: 0 0 6px;
+  color: #203652;
+  font-size: inherit;
+  font-weight: 700;
+}
+
+#manager-app .am-invoice-history .am-btn {
+  font-size: inherit;
+}
+
+#manager-app .am-invoice-history ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#manager-app .am-invoice-history li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10rem;
+  align-items: center;
+  padding: 6px 0;
+  gap: 8px 24px;
+  border-top: 1px solid var(--am-border);
+}
+
+#manager-app .am-invoice-history li > div {
+  display: grid;
+  gap: 6px;
+  line-height: 1.45;
+  min-width: 0;
+}
+
+#manager-app .am-invoice-history p {
+  margin: 3px 0 0;
+  overflow-wrap: anywhere;
+}
+
+#manager-app .am-invoice-history li > div p {
+  margin: 0;
+}
+
+#manager-app .am-invoice-history [role="status"]:empty {
+  display: none;
+}
+
+#manager-app .am-invoice-history-meta {
+  color: #536887;
+}
+
+#manager-app .am-invoice-history-reason {
+  white-space: pre-wrap;
+}
+
+#manager-app .am-invoice-history-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+}
+
+#manager-app .am-invoice-history-summary .am-invoice-history-reason {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#manager-app .am-invoice-history-summary .am-invoice-history-reason strong {
+  white-space: nowrap;
+}
+
+#manager-app .am-invoice-history-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+#manager-app .am-invoice-history-time time {
+  display: inline-flex;
+  gap: 6px;
+  white-space: nowrap;
+  color: #536887;
+  font-variant-numeric: tabular-nums;
+}
+
+#manager-app .am-invoice-history li > button {
+  justify-self: stretch;
+}
+
+@media (max-width: 640px) {
+  #manager-app .am-invoice-history li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #manager-app .am-invoice-history li > button {
+    justify-self: start;
+  }
+}
+
+#manager-app .am-invoice-edit-count {
+  align-self: flex-start;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#manager-app .am-invoice-edit-count:is(:hover, :focus-visible) {
+  background: #dbe9fd;
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  #manager-app .am-activity-comparison {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+#manager-app .am-activity-pages {
+  justify-content: flex-end;
+  padding: 0 22px 20px;
+}
+
+@container (max-width: 800px) {
+  #manager-app .am-activity-filter {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 640px) {
+  #manager-app .am-activity-filter {
+    padding: 14px 14px 12px;
+    gap: 10px;
+  }
+
+  #manager-app .am-activity-filter > .am-field:nth-child(-n + 2) {
+    grid-column: 1 / -1;
+  }
+
+  #manager-app .am-activity-status { padding-inline: 14px; }
+  #manager-app .am-activity-results { margin: 0 14px 14px; }
+  #manager-app .am-activity-pages { padding: 0 14px 14px; }
+
+  #manager-app .am-activity-results .am-table-wrap {
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+
+  #manager-app .am-activity-table,
+  #manager-app .am-activity-table tbody {
+    display: grid;
+    min-width: 0;
+    gap: 10px;
+  }
+
+  #manager-app .am-activity-table colgroup { display: none; }
+  #manager-app .am-activity-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  #manager-app .am-activity-table tr {
+    display: grid;
+    gap: 5px;
+    background: #f7fafe;
+    border: 1px solid var(--am-border);
+    border-radius: 9px;
+    padding: 9px 11px;
+  }
+
+  #manager-app .am-activity .am-activity-table [data-label] {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    gap: 8px;
+    padding: 2px 0;
+    border: 0;
+    background: transparent;
+  }
+
+  #manager-app .am-activity-table [data-label]::before {
+    content: attr(data-label);
+    color: #536887;
+  }
+
+  #manager-app .am-activity-table .am-badge { justify-self: start; }
+  #manager-app .am-activity .am-activity-table .am-activity-no-detail[data-label] { display: none; }
+}

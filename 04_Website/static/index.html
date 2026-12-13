@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101e33">
+<title>ATINO | Quản lý cửa hàng • Local</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div id="login" class="auth-screen" hidden>
+  <div class="auth-art">
+    <div class="auth-logo">A<span>·</span></div>
+    <div class="eyebrow">ATINO / RETAIL MANAGEMENT</div>
+    <h1>Quản lý cửa hàng<br><em>gọn, rõ và chính xác.</em></h1>
+    <p>Hệ thống nội bộ — chi nhánh 42 Bến Nghé, Huế. Dữ liệu lưu tại SQL Server trên máy tính của bạn.</p>
+    <div class="auth-foot">Bản chạy thử phục vụ tiểu luận Cơ sở dữ liệu</div>
+  </div>
+  <div class="auth-box">
+    <div class="auth-form">
+      <div class="eyebrow dark">ĐĂNG NHẬP NỘI BỘ</div>
+      <h2>Chào mừng trở lại</h2>
+      <p class="secondary">Đăng nhập để tiếp tục công việc trong ca.</p>
+      <form id="loginForm">
+        <label for="username">Tên đăng nhập</label>
+        <input id="username" name="username" autocomplete="username" placeholder="atino_demo_01 hoặc atino_demo_03" required>
+        <label for="password">Mật khẩu</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required>
+        <button class="btn primary full" type="submit">Đăng nhập <span>→</span></button>
+      </form>
+      <p class="demo-note">Dùng tài khoản đã đặt mật khẩu trong bước thiết lập website cục bộ.</p>
+      <p id="loginError" class="form-error" role="alert"></p>
+    </div>
+  </div>
+</div>
+<div id="app" class="shell" hidden>
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">A<span>·</span></div><div><strong>ATINO</strong><small>STORE OPERATIONS</small></div></div>
+    <div class="sidebar-caption">CHỨC NĂNG</div>
+    <nav id="nav" aria-label="Điều hướng"></nav>
+    <div class="sidebar-bottom">
+      <div class="local-indicator"><span class="dot"></span> LOCAL • SQL SERVER</div>
+      <button id="logout" class="btn logout">↪ Đăng xuất</button>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <button id="menuToggle" class="menu-toggle" aria-label="Mở menu">☰</button>
+      <div class="top-title"><div class="eyebrow dark">ATINO / 42 BẾN NGHÉ</div><h1 id="pageTitle">Tổng quan</h1><p id="pageSubtitle">Hoạt động hôm nay</p></div>
+      <div class="top-actions"><span id="clock" class="date-chip"></span><div id="userChip" class="user-chip"></div></div>
+    </header>
+    <section id="content" class="content"><div class="empty">Đang tải dữ liệu…</div></section>
+  </main>
+</div>
+<input id="captureImage" type="file" accept="image/*" capture="environment" hidden>
+<input id="uploadImage" type="file" accept="image/*" hidden>
+<dialog id="modal"><div id="modalBody"></div></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script defer src="/static/app.js"></script>
+</body>
+</html>

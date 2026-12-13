@@ -22,3 +22,20 @@ Thumbs.db
 ~$*
 .vscode/
 .idea/
+
+# ATINO local only
+.env.*
+.cod-key
+*.key
+*.pem
+*.sqlite*
+*.db
+*.bak
+*.mdf
+*.ldf
+*.dpapi
+*.enc
+.deps/
+backups/
+Sao-luu-*/
+.sites-checkout/

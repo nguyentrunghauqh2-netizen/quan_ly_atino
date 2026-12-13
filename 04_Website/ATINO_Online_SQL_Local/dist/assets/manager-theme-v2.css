@@ -1,0 +1,338 @@
+/* Giao diện quản lý ATINO — phương án 2. */
+#manager-app {
+  --am-bg: #f3f6fb;
+  --am-text: #152640;
+  --am-muted: #52647b;
+  --am-border: #dce5f0;
+  --am-primary: #1957d2;
+  --am-primary-dark: #1648ad;
+  --am-sidebar: #122540;
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+}
+
+#manager-app .am-workspace { background: var(--am-bg); }
+#manager-app .am-main { color: var(--am-text); }
+#manager-app .am-topbar { border-color: var(--am-border); }
+#manager-app .am-navigation button.active {
+  background: #263f64;
+  color: #fff;
+  box-shadow: inset 3px 0 #78a7ff;
+}
+#manager-app .am-navigation button.active svg { color: #a9c7ff; }
+#manager-app .am-page-heading {
+  padding-left: 0;
+  border-left: 0;
+  margin-bottom: 18px;
+}
+#manager-app .am-page-heading h1 {
+  color: var(--am-text);
+  font-size: clamp(1.4rem, 2.3vw, 1.95rem);
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+#manager-app .am-employee-shifts {
+  margin: 4px 0 0;
+  font-size: .875rem;
+  line-height: 1.5;
+}
+#manager-app .op-checkout-fields .atino-customer-fields label {
+  display: grid;
+  gap: 4px;
+}
+#manager-app .op-checkout-fields [data-customer-manual]:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 8px;
+}
+#manager-app .op-checkout-fields .atino-customer-fields p {
+  margin: 0;
+  font-size: .8125rem;
+}
+#manager-app .op-exchange-top .am-field:has([data-invoice-lookup]) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+#manager-app .op-exchange-top .am-field:has([data-invoice-lookup]) > span {
+  grid-column: 1 / -1;
+}
+#manager-app :is(button,input,select,textarea) { font-family: inherit; }
+#manager-app :is(.am-stat>strong,.am-right,.op-stock-totals dd,.op-line-price,.op-line-total) {
+  font-variant-numeric: tabular-nums;
+}
+#manager-app .am-btn:not(.secondary,.ghost,.danger) { background: #000; border-color: #000; color: #fff; box-shadow: none; }
+#manager-app .am-btn:not(.secondary,.ghost,.danger):hover { background: #222; border-color: #222; box-shadow: none; }
+#manager-app .am-btn:not(.secondary,.ghost,.danger):active { background: #000; }
+#manager-app .am-btn:not(.secondary,.ghost,.danger):focus-visible { outline: 2px solid #555; outline-offset: 3px; }
+#manager-app .am-btn:not(.secondary,.ghost,.danger) svg { color: inherit; }
+#manager-app .am-btn.secondary { background: #fff; border-color: #d6e0ed; color: #294263; }
+#manager-app :is(.am-panel,.am-stat) {
+  border: 1px solid var(--am-border);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px #15264008;
+}
+#manager-app .am-overview-cards { gap: 14px; }
+@media (min-width: 1000px) {
+  #manager-app .am-overview-cards { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+#manager-app [data-screen] .am-overview-card { min-height: 132px; padding: 14px 17px; }
+#manager-app .am-overview-card .am-stat-top {
+  min-height: 32px;
+  align-items: center;
+  margin-block: 0 7px;
+  font-size: .875rem;
+  color: #384e6b;
+}
+#manager-app .am-overview-card .am-stat-icon { background: #edf3fc; color: var(--am-primary); }
+#manager-app .am-overview-card > strong { color: var(--am-text); font-size: clamp(1.2rem,2.1vw,1.75rem); }
+#manager-app .am-overview-card-foot { color: #52647b; padding-top: 8px; }
+#manager-app .am-table thead th { background: #edf3fb; color: #2c4566; }
+#manager-app .am-badge.green { background: #e8f6ee; color: #24654b; border-color: #d0e9db; }
+#manager-app .am-badge.amber { background: #fff4df; color: #82510b; border-color: #f3dfb4; }
+#manager-app .am-badge.red { background: #fff0f0; color: #9c303a; border-color: #f0d1d5; }
+
+#manager-app .am-dialog[data-screen] {
+  border: 1px solid #dce5f0;
+  border-radius: 15px;
+  box-shadow: 0 18px 52px #0e1d3a2e;
+}
+#manager-app .am-dialog::backdrop { background: #172b4a58; backdrop-filter: blur(2px); }
+#manager-app .am-dialog[data-screen] .am-dialog-head {
+  padding: 15px 21px;
+  border-color: var(--am-border);
+}
+#manager-app .am-dialog-head h2 { color: var(--am-text); font-weight: 700; }
+#manager-app .am-dialog.amp-employee-dialog { width: min(94vw, 740px); }
+#manager-app .am-dialog.amp-employee-dialog[data-screen] .am-form-grid { gap: 12px 16px; }
+#manager-app .amp-employee-dialog .am-form-grid .am-field { font-size: .875rem; line-height: 1.4; gap: 4px; }
+#manager-app .amp-employee-account {
+  margin-top: 20px;
+  padding-top: 15px;
+  border-top: 1px solid var(--am-border);
+}
+#manager-app .amp-employee-dialog .amp-employee-account h3 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--am-text);
+}
+#manager-app .am-dialog.amp-employee-dialog[data-screen] .am-field :is(input:not([type="checkbox"]),select) {
+  height: 40px;
+  min-height: 40px;
+}
+#manager-app .amp-employee-status .am-check {
+  min-height: 40px;
+  padding: 8px 12px;
+  background: #f6f8fc;
+  border: 1px solid var(--am-border);
+  border-radius: 8px;
+  color: var(--am-text);
+}
+#manager-app .amp-employee-status .am-check input[type="checkbox"] {
+  width: 16px;
+  min-height: 16px;
+  padding: 0;
+}
+#manager-app .am-dialog[data-screen] .am-dialog-foot {
+  padding: 12px 20px;
+  background: #f6f8fc;
+  border-color: var(--am-border);
+}
+#manager-app .am-dialog.op-stock-dialog[data-screen] .am-dialog-body { padding: 18px 21px; }
+#manager-app .op-stock-dialog .op-form-context {
+  background: #f4f7fc;
+  border: 1px solid var(--am-border);
+  gap: 12px 18px;
+}
+#manager-app .op-stock-dialog .op-form-context strong { color: var(--am-text); }
+#manager-app .op-stock-dialog .op-stock-totals { background: #eaf2ff; }
+#manager-app .op-stock-dialog .op-line-remove { color: #9c303a; }
+@media (max-width: 620px) {
+  #manager-app [data-screen] .am-overview-card { min-height: 0; padding: 12px; }
+  #manager-app .am-dialog[data-screen] :is(.am-dialog-head,.am-dialog-foot),
+  #manager-app .am-dialog.op-stock-dialog[data-screen] .am-dialog-body { padding-inline: 13px; }
+}
+
+/* Menu sáng, doanh thu nổi bật và tổng phiếu bên phải. */
+#manager-app {
+  --am-bg: #eef3f9;
+  --am-text: #142641;
+  --am-sidebar: #ffffff;
+}
+#manager-app .am-sidebar {
+  background: #fff;
+  border-right: 1px solid #dce5f0;
+  color: #314966;
+}
+#manager-app .am-brand strong { color: #132744; }
+#manager-app .am-brand div > span { color: #52647b; }
+#manager-app .am-nav-group { color: #62758e; letter-spacing: .07em; font-size: .75rem; }
+#manager-app .am-sidebar .am-navigation button { color: #344c69; font-weight: 500; }
+#manager-app .am-navigation button svg { color: #577394; }
+#manager-app .am-sidebar .am-navigation button:hover { background: #f0f5fc; color: #163d84; }
+#manager-app .am-sidebar .am-navigation button.active {
+  background: #e6efff;
+  color: #15499f;
+  font-weight: 700;
+  box-shadow: inset 3px 0 #2762da;
+}
+#manager-app .am-navigation button.active svg { color: #225bcc; }
+#manager-app .am-sidebar :is(.am-sidebar-bottom,.am-logout) { border-color: #dce5f0; color: #405977; }
+#manager-app .am-sidebar button[data-am-logout] { color: #405977; }
+#manager-app .am-topbar { background: #f9fbfe; }
+#manager-app .am-page-heading h1 { font-size: clamp(1.5rem,2.6vw,2.125rem); }
+#manager-app .am-overview-card .am-stat-top { font-weight: 600; }
+#manager-app .am-overview-cards .am-overview-card.am-stat-wide > strong { font-size: clamp(1.55rem,3.1vw,2.45rem); }
+#manager-app .am-attention small { color: #52647b; }
+@media (min-width: 1060px) {
+  #manager-app .am-main .am-overview-cards { grid-template-columns: repeat(12,minmax(0,1fr)); }
+  #manager-app .am-overview-cards > .am-overview-card { grid-column: span 4; }
+  #manager-app .am-overview-cards > .am-overview-card:nth-child(-n+3) { grid-column: span 3; }
+  #manager-app .am-overview-cards > .am-overview-card.am-stat-wide { grid-column: span 6; }
+}
+#manager-app .am-dialog.am-dialog-accented[data-screen] .am-dialog-head {
+  background: #fff;
+  border-color: #ddd;
+}
+#manager-app .am-dialog.am-dialog-accented :is(.am-dialog-head h2,.am-dialog-head .am-icon-btn) { color: #111; }
+#manager-app .am-dialog.am-dialog-accented .am-dialog-head .am-icon-btn:hover { background: #eee; }
+#manager-app .op-exchange-top > .op-help {
+  align-self: center;
+  margin: 0;
+  max-inline-size: 36ch;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid #cddffb;
+  text-wrap: balance;
+}
+#manager-app .op-stock-dialog .op-form-context { background: #f5f8fc; }
+#manager-app .op-line-editor--summary .op-stock-totals {
+  background: #ecf3ff;
+  border: 1px solid #cddffb;
+}
+@media (min-width: 1180px) {
+  #manager-app .am-dialog.op-stock-dialog { width: min(1200px,calc(100vw - 44px)); }
+  #manager-app .am-dialog.op-stock-dialog[data-stock-kind="dispatch"] {
+    width: min(1320px, calc(100vw - 44px));
+    max-width: calc(100vw - 44px);
+  }
+  #manager-app .am-dialog.op-checkout-dialog:has(.op-checkout-draft:not([hidden]) .op-line-editor--summary) {
+    width: min(1100px,calc(100vw - 44px));
+  }
+  #manager-app .op-line-editor--summary {
+    grid-template-columns: minmax(0,1fr) 210px;
+    grid-template-rows: auto auto auto;
+    column-gap: 18px;
+  }
+  #manager-app .op-line-editor--summary .op-line-heading { grid-area: 1 / 1; }
+  #manager-app .op-line-editor--summary > :is(.am-table-wrap,.op-checkout-table-wrap) { grid-area: 2 / 1; }
+  #manager-app .op-line-editor--summary .op-editor-footer { display: contents; }
+  #manager-app .op-line-editor--summary [data-line-add] { grid-area: 3 / 1; justify-self: start; }
+  #manager-app .op-line-editor--summary .op-stock-totals {
+    grid-area: 2 / 2 / span 2;
+    align-self: start;
+    width: 100%;
+    margin: 0;
+    padding: 15px;
+    grid-template-columns: 1fr;
+  }
+  #manager-app .op-line-editor--summary .op-stock-totals > div + div {
+    border-top: 1px solid #cddffb;
+    padding-top: 12px;
+  }
+  #manager-app .op-line-editor--summary .op-stock-totals dd { font-size: 1.22rem; }
+}
+
+.amp-employee-account .amp-password-wrap{position:relative;width:100%;min-width:0}
+#manager-app .amp-password-wrap #amp-employee-password{width:100%;box-sizing:border-box;padding-right:48px}
+#amp-employee-password::-ms-reveal{display:none}
+#manager-app .amp-password-wrap .amp-reveal{position:absolute;right:2px;top:0;bottom:0;display:grid;place-items:center;width:44px;padding:0;border:0;background:transparent;color:#586d88;cursor:pointer}
+.amp-reveal svg{width:21px;height:21px}
+.amp-reveal[aria-pressed="true"] .al-slash{display:none}
+.amp-reveal:focus-visible{outline:2px solid #2156bc;outline-offset:-4px;border-radius:8px}
+
+#manager-app .am-brand .am-brand-symbol{background:#000;color:#fff}
+#manager-app .am-brand strong{color:#000}
+
+#manager-app .am-sidebar .am-navigation button.active,
+#manager-app .am-sidebar .am-navigation button.active:hover,
+#manager-app .am-sidebar .am-navigation button.active:focus {
+ background:#000!important;color:white!important;box-shadow:none!important;border-color:#000!important;outline:none!important
+}
+#manager-app .am-sidebar .am-navigation button.active :is(svg,span){color:white!important}
+#manager-app .am-sidebar .am-navigation button.active:focus-visible{outline:2px solid #555!important;outline-offset:2px}
+#manager-app [data-warning-group][hidden]{display:none!important}
+
+
+/* Chi tiết đơn online */
+#manager-app dialog.wo-dialog.am-dialog-wide {width:min(94vw,800px);max-height:94dvh;overflow:hidden;color:#202329}
+#manager-app .wo-dialog[data-screen] form {display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:calc(94dvh - 2px)}
+#manager-app .wo-dialog[data-screen] .am-dialog-head {display:flex;justify-content:start;align-items:center;gap:12px;padding:12px 20px;border-color:#e7e7e7}
+#manager-app .wo-dialog .am-dialog-head h2 {flex:none;font-size:17px;line-height:1.4;color:#17191d;margin:0;outline:none}
+#manager-app .wo-dialog .am-dialog-head time {margin-left:auto;color:#626974;font-size:12px}
+#manager-app .wo-dialog .am-dialog-head button {width:30px;height:30px;min-width:30px;min-height:30px}
+#manager-app .wo-dialog .wo-state {display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;border-radius:20px;background:#edf5ff;color:#235a9c;padding:4px 10px}
+#manager-app .wo-state:before {content:'';width:6px;height:6px;background:currentColor;border-radius:50%}
+#manager-app .wo-dialog[data-screen] .am-dialog-body {overflow:auto;min-height:0;padding:16px 20px}
+#manager-app .wo-detail {display:grid;grid-template-columns:minmax(0,1fr);gap:16px;font-size:14px;line-height:1.5;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#manager-app .wo-recipient,#manager-app .wo-bottom {display:grid;grid-template-columns:40fr 60fr;gap:22px}
+#manager-app .wo-recipient h3 {font-size:12px;font-weight:500;line-height:1.5;margin:0 0 4px;padding:0;color:#646b76}
+#manager-app .wo-recipient section+section {border-left:1px solid #e6e7e9;padding-left:20px}
+#manager-app .wo-recipient section:first-child div:first-of-type {display:inline-block;margin-left:10px}
+#manager-app .wo-recipient section:first-child div:nth-of-type(2) {color:#606875;font-size:13px}
+#manager-app .wo-note {margin-top:5px;white-space:pre-line}
+#manager-app .wo-lines {overflow:auto;border:1px solid #e5e7ea;border-radius:8px}
+#manager-app .wo-lines table {width:100%;border-collapse:collapse;font-size:inherit}
+#manager-app .wo-lines :is(th,td) {padding:9px 14px;text-align:right;white-space:nowrap}
+#manager-app .wo-lines td {border-top:1px solid #e8eaed}
+#manager-app .wo-lines th {color:#565d68;font-size:12px;font-weight:500;padding-block:7px;background:#f6f7f8}
+#manager-app .wo-lines :is(th,td):first-child {width:42%;text-align:left;white-space:normal}
+#manager-app .wo-detail small {display:block;color:#656d78;font-size:12px}
+#manager-app .wo-bottom {grid-template-columns:1fr minmax(248px,39%)}
+#manager-app .wo-bottom summary {cursor:pointer;font-size:13px;color:#4f5967;list-style:none}
+#manager-app .wo-bottom summary:before {content:'›';display:inline-block;font-size:18px;line-height:1;margin-right:8px;vertical-align:middle}
+#manager-app .wo-bottom details[open] summary:before {transform:rotate(90deg)}
+#manager-app .wo-bottom ol {margin:10px 0 0 5px;list-style:none;border-left:1px solid #dadde2;padding-left:14px}
+#manager-app .wo-bottom li {margin:8px 0;font-size:13px}
+#manager-app .wo-bottom dl,#manager-app .wo-bottom dd {margin:0}
+#manager-app .wo-bottom dl div {display:flex;justify-content:space-between;gap:10px;font-size:13px;line-height:1.8}
+#manager-app .wo-bottom dt {color:#606875}
+#manager-app .wo-dialog[data-screen] .am-dialog-foot {display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:13px 20px;background:#fafafa;border-color:#e5e7eb}
+#manager-app .wo-dialog .wo-total {display:flex;flex-direction:column;margin-right:auto;color:#626975;font-size:12px;line-height:1.4}
+#manager-app .wo-dialog .wo-total strong {color:#121416;font-size:20px;font-weight:700}
+#manager-app .wo-dialog .am-dialog-foot .am-btn {font-size:13px;min-height:38px;padding:9px 14px;white-space:normal}
+@media(max-width:680px){
+ #manager-app .wo-dialog[data-screen] .am-dialog-head {padding:10px 12px;gap:6px;flex-wrap:wrap}
+ #manager-app .wo-dialog .am-dialog-head h2 {font-size:15px}
+ #manager-app .wo-dialog .am-dialog-head button {margin-left:auto}
+ #manager-app .wo-dialog .am-dialog-head time {order:3;flex-basis:100%}
+ #manager-app .wo-dialog[data-screen] .am-dialog-body {padding:12px}
+ #manager-app .wo-recipient,#manager-app .wo-bottom {grid-template-columns:minmax(0,1fr);gap:10px}
+ #manager-app .wo-recipient section+section {padding:0;border:none}
+ #manager-app .wo-bottom dl {grid-row:1}
+ #manager-app .wo-lines table {font-size:12px}
+ #manager-app .wo-lines :is(th,td) {padding-inline:5px}
+ #manager-app .wo-dialog[data-screen] .am-dialog-foot {padding:10px;gap:6px}
+ #manager-app .wo-dialog .wo-total {width:100%;flex-direction:row;align-items:center;justify-content:space-between}
+ #manager-app .wo-dialog .am-dialog-foot .am-btn {flex:1;padding-inline:6px;font-size:12px}
+}
+#manager-app .am-wave-point:is(:hover,:focus-visible) circle {r:5px;fill:#1256af}
+
+#manager-app .op-doc-title button.am-text-btn {align-self:flex-start}
+#manager-app :is(.am-code,.am-text-btn,.am-btn.ghost,.am-product-detail-head strong,.am-product-link:hover strong,.am-attention:hover strong,.am-segment button.selected),
+#employee-app .ae-invoice-link {
+  color:#000 !important;
+  outline-color:#444;
+}
+#manager-app .am-text-btn:hover, #employee-app .ae-invoice-link:hover {text-decoration:underline}
+#manager-app .am-text-btn:focus-visible, #employee-app .ae-invoice-link:focus-visible {outline:2px solid #444;outline-offset:2px}
+/* Phiếu kho và biểu mẫu nghiệp vụ */
+#manager-app .am-dialog:is(.am-dialog-accented,.op-stock-dialog) {
+ --am-border:#ddd; --am-text:#171717; --am-muted:#606060; --am-primary:#111; --am-primary-dark:#222;
+}
+#manager-app .am-dialog.am-dialog-accented[data-screen] :is(.op-stock-totals,.op-form-context,.am-dialog-foot,thead th,input:disabled,select:disabled) {
+ background:#f7f7f7; border-color:#ddd; color:#303030;
+}
+#manager-app .am-dialog.am-dialog-accented :is(.am-field,.op-stock-totals dt,.op-stock-totals dd,.op-form-context strong,.am-btn.secondary) {color:#191919}
+#manager-app .am-dialog.am-dialog-accented :is(input,select,textarea,.am-btn.secondary,.am-table-wrap,.op-stock-totals > div + div) {border-color:#ddd}
+#manager-app .am-dialog.am-dialog-accented :is(input,select,textarea):focus {border-color:#222;box-shadow:0 0 0 2px #0001}
+#manager-app .am-dialog[data-screen] :is(button,input,select,textarea):focus-visible {outline:2px solid #444;outline-offset:2px}
+#manager-app .am-dialog[data-screen] input:is([type=checkbox],[type=radio]) {accent-color:#111}

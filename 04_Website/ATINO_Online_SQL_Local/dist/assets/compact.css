@@ -1,0 +1,387 @@
+@media screen {
+  #manager-app .op-exchange-dialog { width: min(1100px, calc(100vw - 40px)); outline: none; }
+  #manager-app .op-exchange-dialog .am-dialog-head h2:focus { outline: none; }
+  #manager-app .op-exchange-dialog .am-dialog-body { padding: 22px 24px; }
+  #manager-app .op-exchange-top { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
+  #manager-app .op-exchange-no-shift { display: flex; flex-wrap: wrap; gap: 5px 12px; padding: 9px 12px; border: 1px solid #efcf93; border-radius: 8px; background: #fff9ed; color: #795420; font-size: .875rem; font-weight: 400; line-height: 1.5; }
+  #manager-app .op-exchange-return { margin-top: 20px; }
+  #manager-app .op-exchange-dialog h3 { margin: 0 0 10px; font-size: .9375rem; font-weight: 650; color: var(--portal-ink); }
+  #manager-app .op-exchange-empty { margin: 0; padding: 18px; border: 1px dashed #c5d4e5; border-radius: 8px; background: #f8fafd; color: #586d83; font-size: .875rem; }
+  #manager-app .op-exchange-dialog .am-form-grid:has([name=reason]) { margin-top: 16px; }
+  #manager-app .op-exchange-dialog .op-help { margin: 0 0 4px; }
+  #manager-app .op-exchange-dialog .op-line-editor { margin-top: 20px; }
+  #manager-app .op-exchange-dialog .op-line-heading { margin-bottom: 10px; }
+  #manager-app .op-exchange-dialog .op-line-heading h3 { margin: 0; }
+  #manager-app .op-exchange-dialog .am-dialog-foot { border-top: 1px solid var(--atino-rule); }
+  #manager-app .op-exchange-dialog button:disabled { opacity: .5; cursor: not-allowed; }
+  @media (max-width: 700px) {
+    #manager-app .op-exchange-dialog { width: calc(100vw - 16px); }
+    #manager-app .op-exchange-dialog .am-dialog-body { padding: 16px; }
+    #manager-app .op-exchange-top { grid-template-columns: minmax(0, 1fr); }
+  }
+  :root {
+    --atino-control: 36px;
+    --atino-radius: 9px;
+    --atino-rule: #e2eaf4;
+    --atino-head: #f0f5fb;
+    --atino-focus: var(--portal-ocean);
+  }
+
+  #manager-app, #employee-app {
+    --am-primary: var(--portal-ocean);
+    --am-primary-dark: var(--portal-ocean-dark);
+    --ae-primary: var(--portal-ocean);
+    background: #f3f7fc;
+  }
+
+  #manager-app .am-sidebar, #employee-app .ae-sidebar {
+    --atino-focus: #7dc9ff;
+  }
+
+  #manager-app .am-navigation button.active, #employee-app .ae-sidebar nav button.active {
+    background: #d9ecff;
+    color: #133969;
+    box-shadow: inset 4px 0 #38bdf8;
+  }
+
+  #manager-app .am-navigation button.active svg, #employee-app .ae-sidebar nav button.active svg { color: #154fa5; }
+  #manager-app .am-navigation button:not(.active):hover, #employee-app .ae-sidebar nav button:not(.active):hover { background: #ffffff25; }
+  #manager-app .am-brand-symbol, #employee-app .ae-mark { background: #155ad3; }
+  #manager-app .am-sidebar-bottom, #employee-app .ae-sidebar-footer { border-color: #ffffff40; }
+
+  #manager-app .am-toolbar.am-filterbar .am-filter-reset,
+  #employee-app .ae-history-toolbar .am-filter-reset {
+    color: #125aa9;
+  }
+
+  #manager-app :is(.am-btn, .am-icon-btn),
+  #employee-app :is(.ae-btn, .ae-icon-btn, .primary, .secondary),
+  dialog.atino-account-dialog :is(.primary, .secondary),
+  body.employee-active :is(#receipt-review, #payment-dialog, #labels-dialog) :is(.primary, .secondary),
+  #manager-app [data-screen] .am-btn {
+    border-radius: var(--atino-radius);
+    min-height: var(--atino-control);
+    padding: 6px 12px;
+    font-size: .875rem;
+    line-height: 1.3;
+    font-weight: 600;
+  }
+
+  #manager-app .am-icon-btn, #employee-app .ae-icon-btn {
+    width: var(--atino-control);
+    min-width: var(--atino-control);
+    padding: 6px;
+  }
+
+  #manager-app .am-text-btn, #employee-app .ae-invoice-link {
+    border-radius: 5px;
+    text-underline-offset: 3px;
+  }
+
+  #manager-app :is(button, a, input, textarea, select):focus-visible,
+  #employee-app :is(button, a, input, textarea, select):focus-visible,
+  .atino-account-dialog :is(button, a, input, textarea, select):focus-visible {
+    outline: 2px solid var(--atino-focus);
+    outline-offset: 2px;
+  }
+
+  #manager-app input[type="checkbox"], #employee-app input[type="checkbox"] {
+    accent-color: var(--portal-ocean);
+  }
+
+  #manager-app :is(.am-panel, .am-stat), #employee-app :is(.ae-panel, .ae-summary) {
+    border-radius: 12px;
+    border-color: var(--atino-rule);
+  }
+
+  #manager-app .am-panel-head {
+    align-items: center;
+    gap: 10px 16px;
+    padding: 12px 16px;
+  }
+
+  #manager-app .am-panel-head h2 {
+    color: var(--portal-ink);
+    font-size: 1.0625rem;
+    font-weight: 680;
+  }
+
+  #manager-app .am-list-title {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 3px 9px;
+  }
+
+  #manager-app .am-list-title > :is(p, span, small) {
+    margin: 0;
+    font-size: .8125rem;
+    color: var(--portal-muted);
+  }
+
+  #manager-app :is(.am-toolbar.am-filterbar, .am-period-control),
+  #employee-app .ae-history-toolbar {
+    align-items: end;
+    justify-content: flex-start;
+    column-gap: 10px;
+    row-gap: 8px;
+  }
+
+  #manager-app .am-toolbar.am-filterbar {
+    margin: 0;
+    padding: 9px 16px;
+    border-top: 1px solid var(--atino-rule);
+    border-bottom: 1px solid var(--atino-rule);
+    background: #f9fbfe;
+  }
+
+  #manager-app .am-filterbar .am-search {
+    flex: 1 1 225px;
+    max-width: 430px;
+    width: auto;
+  }
+
+  #manager-app .am-filterbar .am-search,
+  #manager-app .am-period-input,
+  #employee-app .ae-history-toolbar :is(input, select) {
+    min-height: var(--atino-control);
+    height: var(--atino-control);
+    border: 1px solid #cfddeb;
+    border-radius: var(--atino-radius);
+    background-color: #fff;
+  }
+
+  #manager-app .am-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: var(--atino-radius);
+  }
+
+  #manager-app .am-search input[type="search"] {
+    min-width: 0;
+    width: 100%;
+    color: var(--portal-ink);
+  }
+
+  #manager-app .am-search svg { width: 16px; height: 16px; color: var(--portal-muted); }
+
+  #manager-app .am-search:focus-within, #employee-app .ae-query:focus-within {
+    border-color: #6aa9ec;
+  }
+
+  #manager-app .am-field {
+    gap: 4px;
+    font-size: .875rem;
+    font-weight: 600;
+    color: #344b62;
+  }
+
+  #manager-app .am-local-date, #employee-app .am-local-date {
+    display: grid;
+    position: relative;
+    align-items: center;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #manager-app .am-local-date > *, #employee-app .am-local-date > * { grid-area: 1 / 1; }
+  #manager-app .am-local-date > [data-local-date-display],
+  #employee-app .am-local-date > [data-local-date-display] {
+    z-index: 1;
+    margin-inline: 10px 29px;
+    padding: 0;
+    color: var(--portal-muted);
+    font-weight: 400;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  #manager-app .am-local-date > input, #employee-app .am-local-date > input {
+    width: 100%;
+    margin: 0;
+    color: transparent;
+  }
+
+  #manager-app .am-local-date > input::-webkit-datetime-edit,
+  #employee-app .am-local-date > input::-webkit-datetime-edit { opacity: 0; }
+
+  #manager-app .am-local-date:has(input:focus-visible) > [data-local-date-display],
+  #employee-app .am-local-date:has(input:focus-visible) > [data-local-date-display] { visibility: hidden; }
+  #manager-app .am-local-date > input:focus-visible,
+  #employee-app .am-local-date > input:focus-visible { color: var(--portal-ink); }
+  #manager-app .am-local-date > input:focus-visible::-webkit-datetime-edit,
+  #employee-app .am-local-date > input:focus-visible::-webkit-datetime-edit { opacity: 1; }
+
+  #manager-app [data-screen] .am-table :is(th, td),
+  #employee-app .ae-table :is(th, td) {
+    padding: 7px 12px;
+    font-size: .875rem;
+    line-height: 1.35;
+    vertical-align: middle;
+  }
+
+  #manager-app .am-table thead th, #employee-app .ae-table thead th {
+    background: var(--atino-head);
+    color: #334e69;
+    font-weight: 650;
+    border-color: #dbe5f0;
+  }
+
+  #manager-app .am-table tbody tr:hover td, #employee-app .ae-table tbody tr:hover td {
+    background: #f5f9fe;
+  }
+
+  #manager-app .am-table tbody tr:is(.am-traced-product, .op-removed-item):hover td {
+    background: #fff0f1;
+  }
+
+  #manager-app .am-table .am-right, #employee-app .ae-table .ae-numeric {
+    font-variant-numeric: tabular-nums;
+  }
+
+  #manager-app [data-screen] :is(.op-result-count, .am-table-note), #employee-app .ae-results {
+    color: var(--portal-muted);
+    font-size: .8125rem;
+    margin: 0;
+    padding: 6px 16px;
+  }
+
+  /* Only the working area scrolls. The title, totals and actions stay in view. */
+  #manager-app .am-dialog {
+    max-height: min(92dvh, 820px);
+    overflow: hidden;
+    border-radius: 14px;
+  }
+
+  #manager-app .am-dialog:not(.am-dialog-wide) {
+    width: min(600px, calc(100vw - 32px));
+  }
+
+  #manager-app .am-dialog.am-dialog-wide {
+    width: min(1050px, calc(100vw - 32px));
+  }
+
+  #manager-app .am-dialog:has(.am-size-picker, [data-new-model]):not(:has([data-line-editor])) {
+    width: min(760px, calc(100vw - 32px));
+  }
+
+  #manager-app .am-dialog > form, .atino-account-dialog > form {
+    display: flex;
+    flex-direction: column;
+    max-height: min(92dvh, 820px);
+    min-width: 0;
+    min-height: 0;
+  }
+
+  #manager-app .am-dialog > form > .am-dialog-body, .atino-account-dialog > form > .atino-account-fields {
+    overflow: auto;
+    overscroll-behavior: contain;
+    min-height: 0;
+    padding: 14px 18px;
+    line-height: 1.42;
+  }
+
+  #manager-app .am-dialog > form > :is(.am-dialog-head, .am-dialog-foot),
+  .atino-account-dialog > form > :is(header, footer) {
+    flex-shrink: 0;
+    position: static;
+    gap: 8px;
+    padding: 9px 18px;
+  }
+
+  #manager-app .am-dialog .am-dialog-head h2, .atino-account-dialog h2 {
+    font-size: 1.125rem;
+    font-weight: 690;
+    color: var(--portal-ink);
+  }
+
+  #manager-app .am-dialog > form > .am-dialog-foot,
+  .atino-account-dialog > form > footer { background: #f6f9fd; }
+
+  #manager-app .am-dialog > form > .am-dialog-foot { align-items: center; flex-wrap: wrap; }
+
+  #manager-app .am-dialog-total {
+    flex: 1 1 220px;
+    min-width: 0;
+    margin-inline-end: auto;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #manager-app .am-dialog .am-dialog-body .am-dialog-error {
+    margin: 10px 0 0;
+    padding: 8px 10px;
+  }
+
+  #manager-app .am-dialog[data-screen] :is(.am-form-grid, .am-stack) {
+    column-gap: 12px;
+    row-gap: 9px;
+  }
+
+  #manager-app .am-dialog .op-edit-fields {
+    align-items: end;
+    padding: 11px 12px;
+    background: #f7faff;
+    border: 1px solid var(--atino-rule);
+    border-radius: 10px;
+  }
+
+  #manager-app .am-dialog :is(.op-line-editor, [data-line-editor]) { margin-block: 12px 0; min-width: 0; }
+  #manager-app .am-dialog [data-line-editor] .am-panel-head { padding: 0 0 6px; }
+  #manager-app .am-dialog [data-line-editor] .am-table-wrap { border: 1px solid var(--atino-rule); border-radius: 9px; }
+  #manager-app .am-dialog .op-line-table { min-width: 640px; }
+  #manager-app .am-dialog .op-line-table :is(th, td) { padding: 6px 8px; vertical-align: middle; }
+  #manager-app .am-dialog .op-line-table .op-product-select { min-width: 150px; }
+  #manager-app .am-dialog .op-line-table :is([data-line-total], .op-line-total) { font-variant-numeric: tabular-nums; }
+  #manager-app .am-dialog .op-line-table [data-line-qty] { width: clamp(64px, 9vw, 90px); }
+  #manager-app .am-dialog .op-line-table [data-line-remove] { min-width: 34px; padding-inline: 7px; }
+  #manager-app .am-dialog .op-editor-footer { gap: 8px; margin-block: 7px 0; }
+  #manager-app .am-dialog [data-edit-total] { display: block; font-size: .875rem; }
+  #manager-app .am-dialog .op-edit-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; color: var(--portal-muted); }
+  #manager-app .am-dialog .op-edit-total output { font-size: 1.125rem; font-weight: 700; color: #0b3e7a; }
+
+  #manager-app .am-dialog :is(.op-review, .am-note) {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 9px;
+  }
+
+  #manager-app .am-dialog .op-review h3 { margin: 0 0 6px; }
+  #manager-app .am-dialog .op-review .am-kv { padding-block: 3px; }
+  #manager-app .am-dialog .amp-roster-slot { min-width: 0; border-radius: 9px; border-color: var(--atino-rule); }
+  #manager-app .am-dialog .am-promotion-rate { width: 8rem; }
+  #manager-app .am-dialog .am-promotion-rate input { width: 5.75rem; text-align: end; font-variant-numeric: tabular-nums; }
+  #manager-app .am-dialog .am-promotion-locked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  #manager-app .am-overview-toolbar { margin: 0; }
+
+  .atino-account-dialog { max-height: min(92dvh, 820px); overflow: hidden; }
+  .atino-account-dialog > form > .atino-account-fields { gap: 10px; }
+  .atino-account-dialog .atino-account-grid { gap: 8px 12px; }
+  .atino-account-dialog .atino-account-fields .field { min-height: var(--atino-control); border-radius: var(--atino-radius); }
+  .atino-account-dialog .atino-profile-avatar { width: 38px; height: 38px; }
+
+  @media (min-width: 1001px) {
+    #manager-app .am-sidebar, #employee-app .ae-sidebar { width: 218px; padding-inline: 13px; }
+    #manager-app .am-workspace, #employee-app .ae-workspace { margin-left: 218px; }
+    #manager-app .am-topbar, #employee-app .ae-topbar { height: 55px; min-height: 55px; padding-inline: 22px; }
+    #manager-app .am-main, #employee-app .ae-main { padding: 19px 22px 14px; }
+    #manager-app .am-page-heading, #employee-app .ae-heading { margin-block: 0 14px; }
+    #manager-app #am-content { gap: 13px; }
+    #manager-app .am-navigation button, #employee-app .ae-sidebar nav button { min-height: 37px; }
+    #manager-app .am-stat-grid, #manager-app .op-summary, #manager-app .am-dashboard-main { gap: 11px; }
+    #manager-app #am-content .op-summary { margin: 0; }
+    #manager-app [data-screen] :is(.op-summary .am-stat, .am-overview-card) {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-height: 0;
+      padding: 11px 14px;
+    }
+    #manager-app .am-stat-top { margin: 0; }
+    #manager-app .am-stat-icon { width: 28px; height: 28px; }
+    #manager-app .am-stat-icon svg { width: 15px; height: 15px; }
+    #manager-app [data-screen] :is(.op-summary .am-stat, .am-overview-card) > strong { margin: 0; font-size: 1.45rem; line-height: 1.2; }
+    #manager-app [data-screen] :is(.op-summary .am-stat, .am-overview-card) > p { margin: 0; }
+    #manager-app .am-overview-card-foot { margin-top: auto; padding-top: 3px; }
+  }
+}

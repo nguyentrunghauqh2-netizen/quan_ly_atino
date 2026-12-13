@@ -1,0 +1,119 @@
+﻿USE [ATINO_TIEU_LUAN_17BANG];
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+IF DB_NAME() <> N'ATINO_TIEU_LUAN_17BANG' THROW 52100,N'Sai cơ sở dữ liệu đích.',1;
+
+BEGIN TRY
+    BEGIN TRANSACTION;
+    EXEC sys.sp_executesql N'
+CREATE OR ALTER TRIGGER dbo.TRG_CAP_NHAT_TON_KHI_BAN
+ON dbo.HOA_DON AFTER INSERT,UPDATE,DELETE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS(SELECT 1 FROM deleted WHERE TRANGTHAI=N''HOAN_TAT'')
+        THROW 51501,N''Hóa đơn hoàn tất đã khóa.'',1;
+    IF NOT EXISTS(SELECT 1 FROM inserted WHERE TRANGTHAI=N''HOAN_TAT'') RETURN;
+
+    IF EXISTS(
+        SELECT 1 FROM inserted i
+        WHERE i.TRANGTHAI=N''HOAN_TAT'' AND NOT EXISTS (
+            SELECT 1 FROM dbo.CHI_TIET_HOA_DON d WHERE d.MAHD=i.MAHD
+        )
+    ) THROW 51502,N''Hóa đơn hoàn tất phải có chi tiết.'',1;
+    IF EXISTS(
+        SELECT 1 FROM inserted i JOIN dbo.CHI_TIET_HOA_DON d ON d.MAHD=i.MAHD
+        JOIN dbo.CHI_TIET_SAN_PHAM b ON b.MACTSP=d.MACTSP
+        LEFT JOIN dbo.KHUYEN_MAI k WITH (HOLDLOCK) ON k.MAKM=d.MAKM
+        LEFT JOIN dbo.CHI_TIET_KHUYEN_MAI p WITH (HOLDLOCK) ON p.MAKM=d.MAKM AND p.MASP=b.MASP
+        WHERE i.TRANGTHAI=N''HOAN_TAT'' AND d.MAKM IS NOT NULL
+          AND (p.MAKM IS NULL OR CONVERT(date,i.THOIGIANLAP) NOT BETWEEN k.NGAYBD AND k.NGAYKT)
+    ) THROW 51503,N''Khuyến mãi sai mẫu hoặc ngoài thời hạn.'',1;
+
+    DECLARE @NhuCau TABLE(MACTSP nvarchar(40) PRIMARY KEY, SOLUONG bigint NOT NULL);
+    INSERT @NhuCau
+    SELECT d.MACTSP,SUM(CONVERT(bigint,d.SOLUONG))
+    FROM inserted i JOIN dbo.CHI_TIET_HOA_DON d ON d.MAHD=i.MAHD
+    WHERE i.TRANGTHAI=N''HOAN_TAT'' GROUP BY d.MACTSP;
+    UPDATE b SET b.SLTON=b.SLTON-n.SOLUONG
+    FROM dbo.CHI_TIET_SAN_PHAM b JOIN @NhuCau n ON n.MACTSP=b.MACTSP
+    WHERE b.SLTON>=n.SOLUONG;
+    IF @@ROWCOUNT<>(SELECT COUNT(*) FROM @NhuCau)
+        THROW 51504,N''Tồn không đủ để hoàn tất hóa đơn.'',1;
+END;
+';
+
+    EXEC sys.sp_executesql N'
+CREATE OR ALTER TRIGGER dbo.TRG_KIEM_TRA_DOI_HANG
+ON dbo.PHIEU_DOI_HANG AFTER INSERT,UPDATE,DELETE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS(SELECT 1 FROM deleted WHERE TRANGTHAI=N''HOAN_TAT'')
+        THROW 51511,N''Phiếu đổi hoàn tất đã khóa.'',1;
+    IF NOT EXISTS(SELECT 1 FROM inserted WHERE TRANGTHAI=N''HOAN_TAT'') RETURN;
+
+    -- Serialize returns against the same original invoice.
+    DECLARE @HoaDonKhoa bigint;
+    SELECT @HoaDonKhoa=COUNT_BIG(*) FROM dbo.HOA_DON h WITH (UPDLOCK,HOLDLOCK)
+    JOIN (SELECT DISTINCT MAHD FROM inserted WHERE TRANGTHAI=N''HOAN_TAT'') i ON i.MAHD=h.MAHD;
+    IF EXISTS(
+        SELECT 1 FROM inserted i JOIN dbo.HOA_DON h ON h.MAHD=i.MAHD
+        WHERE i.TRANGTHAI=N''HOAN_TAT'' AND (
+            h.TRANGTHAI<>N''HOAN_TAT'' OR i.THOIGIANDOI<h.THOIGIANLAP
+            OR i.THOIGIANDOI>DATEADD(day,30,h.THOIGIANLAP)
+            OR NOT EXISTS (SELECT 1 FROM dbo.CHI_TIET_DOI_HANG d WHERE d.MAPDH=i.MAPDH)
+        )
+    ) THROW 51512,N''Hóa đơn và thời hạn đổi phải hợp lệ. Phiếu hoàn tất cần có chi tiết.'',1;
+
+    DECLARE @Dong TABLE (
+        MACTHD nvarchar(40) NOT NULL, MACTSP_CU nvarchar(40) NOT NULL, MACTSP_MOI nvarchar(40) NOT NULL,
+        SOLUONG int NOT NULL, TIENBU decimal(38,0) NOT NULL, MAPDH nvarchar(40) NOT NULL,
+        DUNGHOADON bit NOT NULL
+    );
+    INSERT @Dong
+    SELECT d.MACTHD_CU,cu.MACTSP,d.MACTSP_MOI,d.SLDOI,
+           CONVERT(decimal(38,0),d.SLDOI) *
+           CASE WHEN cu.MASP=moi.MASP THEN 0 ELSE sp.GIABAN-cu.DONGIATHUCTRA END,
+           i.MAPDH,CASE WHEN cu.MAHD=i.MAHD THEN 1 ELSE 0 END
+    FROM inserted i JOIN dbo.CHI_TIET_DOI_HANG d ON d.MAPDH=i.MAPDH
+    JOIN dbo.VW_NHAN_VIEN cu ON cu.MACTHD=d.MACTHD_CU
+    JOIN dbo.CHI_TIET_SAN_PHAM moi ON moi.MACTSP=d.MACTSP_MOI
+    JOIN dbo.SAN_PHAM sp ON sp.MASP=moi.MASP
+    WHERE i.TRANGTHAI=N''HOAN_TAT'';
+    IF EXISTS(SELECT 1 FROM @Dong WHERE DUNGHOADON=0 OR TIENBU<0 OR MACTSP_CU=MACTSP_MOI)
+        THROW 51513,N''Dòng đổi phải thuộc hóa đơn gốc và đổi sang biến thể phù hợp.'',1;
+
+    IF EXISTS(
+        SELECT d.MACTHD_CU FROM dbo.CHI_TIET_DOI_HANG d
+        JOIN dbo.PHIEU_DOI_HANG p ON p.MAPDH=d.MAPDH AND p.TRANGTHAI=N''HOAN_TAT''
+        JOIN dbo.CHI_TIET_HOA_DON h ON h.MACTHD=d.MACTHD_CU
+        WHERE EXISTS (SELECT 1 FROM @Dong n WHERE n.MACTHD=d.MACTHD_CU)
+        GROUP BY d.MACTHD_CU,h.SOLUONG
+        HAVING SUM(CONVERT(bigint,d.SLDOI))>h.SOLUONG
+    ) THROW 51514,N''Tổng số đã đổi vượt số đã mua.'',1;
+    IF EXISTS(
+        SELECT 1 FROM inserted i
+        JOIN (SELECT MAPDH,SUM(TIENBU) AS Tong FROM @Dong GROUP BY MAPDH) n ON n.MAPDH=i.MAPDH
+        WHERE (n.Tong=0 AND i.PTTT IS NOT NULL) OR (n.Tong>0 AND i.PTTT IS NULL)
+    ) THROW 51515,N''Phương thức thanh toán phải phù hợp số tiền bù.'',1;
+
+    DECLARE @NhuCau TABLE(MACTSP nvarchar(40) PRIMARY KEY, SOLUONG bigint NOT NULL);
+    INSERT @NhuCau SELECT MACTSP_MOI,SUM(CONVERT(bigint,SOLUONG)) FROM @Dong GROUP BY MACTSP_MOI;
+    UPDATE b SET b.SLTON=b.SLTON-n.SOLUONG
+    FROM dbo.CHI_TIET_SAN_PHAM b JOIN @NhuCau n ON n.MACTSP=b.MACTSP
+    WHERE b.SLTON>=n.SOLUONG;
+    IF @@ROWCOUNT<>(SELECT COUNT(*) FROM @NhuCau)
+        THROW 51516,N''Tồn không đủ cho hàng thay thế.'',1;
+    ;WITH HangTra AS (
+        SELECT MACTSP_CU,SUM(CONVERT(bigint,SOLUONG)) AS SOLUONG FROM @Dong GROUP BY MACTSP_CU
+    )
+    UPDATE b SET b.SLTON=b.SLTON+t.SOLUONG
+    FROM dbo.CHI_TIET_SAN_PHAM b JOIN HangTra t ON t.MACTSP_CU=b.MACTSP;
+END;
+';
+
+    COMMIT TRANSACTION;
+END TRY
+BEGIN CATCH
+    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+    THROW;
+END CATCH;

@@ -1,0 +1,7 @@
+﻿USE [ATINO_TIEU_LUAN_17BANG];
+-- Nhập mã, tên, số điện thoại hoặc email giữa hai dấu nháy để lọc.
+DECLARE @TuKhoa nvarchar(254)=N'';
+SELECT MAKHON,TENKH,SDT,EMAIL,NGAYSINH,NGAYTAO
+FROM dbo.KHACH_HANG_ONLINE
+WHERE @TuKhoa=N'' OR CHARINDEX(@TuKhoa, CONCAT(MAKHON,' ',TENKH,' ',SDT,' ',EMAIL))>0
+ORDER BY CONVERT(int,SUBSTRING(MAKHON,5,6)) DESC;
