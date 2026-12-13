@@ -81,8 +81,11 @@ def forward(action, payload=None):
         val = reply['newToken']
         response.set_cookie(COOKIE, val, path=PREFIX, max_age=28800 if val else 0,
                             httponly=True, samesite='Strict', secure=request.is_secure)
-    if response.status_code == 200 and action in ('login', 'register'):
-        session.clear()
+    # The hosted proxy folds multiple Set-Cookie headers into one. Never
+    # combine a new session with an expiry for the other role.
+    if response.status_code == 200 and action in ('login', 'register') and session:
+        response.status_code = 303
+        response.headers['Location'] = PREFIX + '/finish-customer'
     response.headers['Cache-Control'] = 'no-store'
     return response
 
@@ -120,6 +123,23 @@ def attach(app,dist,login,core):
         return response
     app.view_functions['index']=home
 
+    @app.get(PREFIX+'/finish-customer')
+    def finish_customer():
+        response = app.make_response(forward('me'))
+        if response.status_code == 200 and response.get_json().get('user'):
+            session.clear()
+            return response
+        return jsonify(error='Không thể xác nhận phiên khách hàng. Vui lòng thử lại.'), 503
+
+    @app.get(PREFIX+'/finish-work')
+    def finish_work():
+        if not session.get('user'):
+            return jsonify(error='Không thể xác nhận phiên làm việc.'), 401
+        response = jsonify(work=True)
+        response.delete_cookie(COOKIE, path=PREFIX)
+        response.headers['Cache-Control'] = 'no-store'
+        return response
+
     @app.route(PREFIX+'/<action>',methods=['GET','POST'])
     def shop_action(action):
         if action not in ACTIONS:
@@ -142,9 +162,9 @@ def attach(app,dist,login,core):
             if len(name)<=80:
                 result=app.make_response(login())
                 if result.status_code==200:
-                    response=jsonify(work=True)
-                    response.delete_cookie(COOKIE,path=PREFIX)
-                    return response
+                    if request.cookies.get(COOKIE):
+                        return redirect(PREFIX+'/finish-work', code=303)
+                    return jsonify(work=True)
                 if result.status_code!=401:
                     return result
             if '@' not in name and not re.fullmatch(r'[+0-9 .()-]+',name):
