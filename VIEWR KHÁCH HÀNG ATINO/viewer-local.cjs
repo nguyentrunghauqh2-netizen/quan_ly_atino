@@ -1,6 +1,6 @@
 
 'use strict';
-const http=require('node:http');
+if(!process.argv.includes('--stdio'))throw Error('Khởi động ATINO bằng server.py');
 const fs=require('node:fs');
 const path=require('node:path');
 const {DatabaseSync}=require('node:sqlite');
@@ -256,16 +256,16 @@ function revoke(token){
 }
 const attempts=[];
 const random=()=>crypto.randomBytes(32).toString('hex');
-const cookie='viewer_atino_5002';
+
 function profile(user){
  return user?{id:user.id,name:user.name,email:user.email,phone:user.phone,birthday:user.birthday}:null;
 }
-function issue(res,id){
+function issue(id){
  const token=random();
  const now=Date.now();
  db.prepare('DELETE FROM customer_sessions WHERE expires<=?').run(now);
  db.prepare('INSERT INTO customer_sessions(token_hash,customer,expires) VALUES(?,?,?)').run(sessionKey(token),id,now+8*3600000);
- res.setHeader('Set-Cookie',`${cookie}=${token}; HttpOnly; SameSite=Strict; Path=/api/viewer; Max-Age=28800`);
+ return token;
 }
 function validBirthday(value){
  if(value==='')return true;
@@ -273,40 +273,28 @@ function validBirthday(value){
  const date=new Date(value+'T00:00:00Z');
  return date.getTime()<=Date.now()+7*3600000 && date.toISOString().slice(0,10)===value;
 }
-async function api(req,res,action){
- function send(obj,status=200){
-  res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});
-  res.end(JSON.stringify(obj));
- }
+async function api({method,action,token,body}){
+ let newToken;
+ const send=(data,status=200)=>({data,status,newToken});
  const fail=(error,status=400)=>send({error},status);
- const token=(req.headers.cookie||'').split('; ').find(c=>c.startsWith(cookie+'='))?.split('=')[1];
  const session=activeSession(token);
  const byId=db.prepare('SELECT * FROM customers WHERE id=?');
  const me=session?byId.get(session.id):null;
- if(req.method==='GET'&&action==='products'){
+ if(method==='GET'&&action==='products'){
   try{return send({products:await liveItems()})}catch{return fail(unavailable,503)}
  }
- if(req.method==='GET' && action==='me')return send({user:profile(me)});
+ if(method==='GET' && action==='me')return send({user:profile(me)});
  
- if(req.method==='GET'&&['addresses','orders'].includes(action)&&!me)return fail('Vui lòng đăng nhập lại.',401);
- if(req.method==='GET'&&action==='addresses')return send({addresses:addresses(me.id)});
- if(req.method==='GET' && action==='orders' && me){
+ if(method==='GET'&&['addresses','orders'].includes(action)&&!me)return fail('Vui lòng đăng nhập lại.',401);
+ if(method==='GET'&&action==='addresses')return send({addresses:addresses(me.id)});
+ if(method==='GET' && action==='orders' && me){
   const rows=db.prepare("SELECT id,created,items,CASE WHEN cancelled_at IS NULL THEN 'pending' ELSE 'cancelled' END AS status FROM orders LEFT JOIN cancelled_legacy ON order_id=id WHERE customer=? ORDER BY id DESC").all(me.id);
   const pending=db.prepare('SELECT public_code AS code,created,items,total,status,delivery,payment,shipping_fee FROM viewer_orders WHERE customer=? ORDER BY id DESC').all(me.id);
   const live=await cod('list',{customer:me.id}),map=await legacyAliases();
   const current=live.orders.map(o=>({...o,events:o.history.map(e=>({status:e.event,time:e.at_ms}))}));
   return send({orders:current.concat(pending.concat(rows).map(row=>({...row,...amounts(row),delivery:row.delivery?JSON.parse(row.delivery):null,items:JSON.parse(row.items),legacyCode:row.code||'ATN'+String(row.id).padStart(3,'0'),code:map[row.code||'ATN'+String(row.id).padStart(3,'0')]})))});
  }
- if(req.method!=='POST'||req.headers.origin!=='http://'+req.headers.host||req.headers['content-type']!=='application/json')return fail('Yêu cầu không hợp lệ.',403);
- const chunks=[];
- let len=0;
- for await(const chunk of req){
-  len+=chunk.length;
-  if(len>24576)return fail('Dữ liệu quá dài.',413);
-  chunks.push(chunk);
- }
- let body;
- try{body=JSON.parse(Buffer.concat(chunks).toString());}catch{return fail('Dữ liệu không hợp lệ.');}
+ if(method!=='POST')return fail('Yêu cầu không hợp lệ.',405);
  if(!body || typeof body!=='object')return fail('Thiếu thông tin.');
  if(action==='addresses'||action==='cancel-order'){
   if(!me||activeSession(token)?.id!==me.id)return fail('Vui lòng đăng nhập lại.',401);
@@ -325,7 +313,7 @@ async function api(req,res,action){
  }
  if(action==='logout'){
   revoke(token);
-  res.setHeader('Set-Cookie',`${cookie}=; HttpOnly; SameSite=Strict; Path=/api/viewer; Max-Age=0`);
+  newToken='';
   return send({user:null});
  }
  if(action==='receipt'){
@@ -396,30 +384,20 @@ async function api(req,res,action){
   db.prepare('UPDATE customers SET name=?,birthday=?,phone=?,email=? WHERE id=?').run(name,birthday,phone,email,id);
  }
  revoke(token);
- issue(res,id);
- send({user:profile(byId.get(id))});
+ newToken=issue(id);
+ return send({user:profile(byId.get(id))});
 }
-const server=http.createServer((req,res)=>{
- res.setHeader('Cache-Control','no-store');
- res.setHeader('X-Content-Type-Options','nosniff');
- res.setHeader('X-Frame-Options','DENY');
- if(req.headers.host!==`127.0.0.1:${server.address().port}` && req.headers.host!==`localhost:${server.address().port}`)return res.writeHead(403).end();
- const route=req.url.split('?')[0];
- if(req.method==='GET'&&/^\/catalog-photo\/SP[0-9]{1,8}$/.test(route)){
-  source('photo/'+route.split('/').pop()).then(r=>r.arrayBuffer()).then(bytes=>{
-   res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'private,max-age=3600'});res.end(Buffer.from(bytes));
-  }).catch(()=>res.writeHead(404).end());return;
+
+// Only server.py owns the HTTP listener. Replies may finish out of order.
+const input=require('node:readline').createInterface({input:process.stdin,crlfDelay:Infinity});
+input.on('line',async line=>{
+ let id,reply;
+ try{
+  const message=JSON.parse(line);
+  id=message.id;
+  reply=await api(message);
+ }catch{
+  reply={status:500,data:{error:'Không thể lưu thay đổi.'}};
  }
- if(route.startsWith('/api/viewer/')){
-  api(req,res,route.slice('/api/viewer/'.length)).catch(()=>{if(!res.headersSent)res.writeHead(500);res.end('{"error":"Không thể lưu thay đổi."}');});
-  return;
- }
- if(!['/','/ATINO-Viewer.html'].includes(route))return res.writeHead(404).end();
- if(!['GET','HEAD'].includes(req.method))return res.writeHead(405).end();
- fs.readFile(file,(error,data)=>{
-  if(error)return res.writeHead(500).end();
-  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
-  res.end(data);
- });
+ process.stdout.write(JSON.stringify({id,...reply})+'\n');
 });
-server.listen(testing?0:5002,'127.0.0.1',()=>{if(testing)console.log(server.address().port);});

@@ -2040,16 +2040,16 @@ def store_display_catalog():
     return jsonify(products=list(models.values())), 200, {'Cache-Control':'no-store'}
 
 
-@app.get('/store-display/photo/<code>')
+@app.get('/online-api/shop/photo/<code>')
 def store_display_photo(code):
-    if not local_catalog_request() or not re.fullmatch(r'SP[0-9]{1,8}',code):
+    if not re.fullmatch(r'SP[0-9]{1,8}',code):
         return '', 404
     with closing(db.connect()) as conn:
         check_database(conn)
         row = conn.cursor().execute('SELECT ANHTAI FROM dbo.SAN_PHAM WHERE MASP=?', code).fetchone()
         if not row or not row[0]:
             return '', 404
-        return Response(bytes(row[0]), mimetype='image/webp')
+        return Response(bytes(row[0]), mimetype='image/webp', headers={'Cache-Control':'private, no-cache','X-Content-Type-Options':'nosniff'})
 
 
 @app.get('/online-api/my-print-queue')

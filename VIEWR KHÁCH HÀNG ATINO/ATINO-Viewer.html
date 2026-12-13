@@ -1161,9 +1161,9 @@ function livePhoto(code,color){
  const p=sku(code);
  if(!p)return '';
  if(p.image?.startsWith('https://'))return encodeURI(p.image).replaceAll('"','%22');
- if(p.image)return (integratedShop?'/online-api/shop/photo/':'/catalog-photo/')+p.model+'?v='+encodeURIComponent(p.image);
+ if(p.image)return '/online-api/shop/photo/'+p.model+'?v='+encodeURIComponent(p.image);
  if(p.seed&&Object.hasOwn(original.find(x=>x.code===code)?.stock||{},color))return null;
- if(p.seed)return (integratedShop?'/online-api/shop/photo/':'/catalog-photo/')+p.model;
+ if(p.seed)return '/online-api/shop/photo/'+p.model;
  if(/^SP00[1-9]$|^SP010$/.test(p.model))return photos[Number(p.model.slice(2))-1];
  return '';
 }
@@ -1666,7 +1666,7 @@ function contacts(data,register=false){
  if(register&&email&&!email.endsWith('.com'))throw Error('Email đăng ký phải kết thúc bằng .com.');
  return {phone:phone||null,email:email||null};
 }
-const integratedShop=location.port!=='5002' && location.protocol!=='file:' && (location.port==='5001'||location.protocol==='https:');
+
 function accessPage(register){
  const title=register?'Đăng ký':'Đăng nhập';
  document.title=title+' · Atino';
@@ -1689,11 +1689,10 @@ function accessPage(register){
    const data=Object.fromEntries(new FormData(form));
    if(!register){
     const identity=data.identity.trim();
-    if(integratedShop)data.username=identity;
-    else data[identity.includes('@')?'email':'phone']=identity;
+    data.username=identity;
     delete data.identity;
    }else if(data.name.trim().length<2)throw Error('Vui lòng nhập họ và tên.');
-   if(register||!integratedShop)contacts(data,register);
+   if(register)contacts(data,register);
    const result=await viewerApi(register?'register':'login',data);
    if(result.work){location.replace('/?work=1');leaving=true;return}
    useCustomer(result.user);
@@ -1985,8 +1984,8 @@ function useCustomer(user){
 }
 async function viewerApi(route,data){
  const before=customer;
- const response=await fetch((integratedShop?'/online-api/shop/':'/api/viewer/')+route,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
- if(response.status===401&&before&&customer===before&&route!=='login'&&route!=='register')useCustomer(null);
+ const response=await fetch('/online-api/shop/'+route,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
+ if(response.status===401&&before&&customer===before&&route!=='login'&&route!=='register'&&route!=='me')await loadUser();
  if(!response.headers.get('content-type')?.includes('application/json'))throw Error('Tạm thời không thể truy cập tài khoản. Vui lòng thử lại sau.');
  const result=await response.json();
  if(!response.ok)throw Error(result.error||'Vui lòng thử lại.');
@@ -1995,9 +1994,30 @@ async function viewerApi(route,data){
 async function loadUser(){
  if(location.protocol==='file:')return;
  const before=customer;
- try{const result=await viewerApi('me');if(customer===before)useCustomer(result.user);}catch{}
+ try{
+  const result=await viewerApi('me');
+  if(customer===before)useCustomer(result.user);
+  return true;
+ }catch{return false}
 }
 const ready=refreshCatalog(true).then(loadUser);
+async function withCustomer(requested,render){
+ await ready;
+ if(location.hash!==requested)return;
+ // The user may have signed in or switched accounts in another tab.
+ const checked=await loadUser();
+ if(location.hash!==requested)return;
+ if(!checked){
+  const retry=document.createElement('button');
+  retry.className='empty';
+  retry.textContent='Chưa kiểm tra được phiên đăng nhập. Bấm để thử lại.';
+  retry.onclick=()=>renderRoute();
+  page.replaceChildren(retry);
+  return;
+ }
+ if(!customer){history.replaceState(null,'','#/dang-nhap');renderRoute();return}
+ render();
+}
 account.onclick=()=>{
  if(location.protocol==='file:'){location.href='http://127.0.0.1:5001/#/tai-khoan';return}
  if(location.hash==='#/tai-khoan')window.scrollTo(0,0);
@@ -2563,9 +2583,7 @@ function renderRoute(){
   crumb('Tài khoản');
   page.replaceChildren();
   window.scrollTo(0,0);
-  ready.then(()=>{
-   if(location.hash!==requested)return;
-   if(!customer){history.replaceState(null,'','#/dang-nhap');renderRoute();return}
+  withCustomer(requested,()=>{
    accountPage('profile');
   });
   return;
@@ -2576,9 +2594,7 @@ function renderRoute(){
   crumb('Theo dõi đơn hàng');
   page.innerHTML='<div class="heading"><h1>Theo dõi đơn hàng</h1></div><div class="history"></div>';
   window.scrollTo(0,0);
-  ready.then(()=>{
-   if(location.hash!==requested)return;
-   if(!customer){history.replaceState(null,'','#/dang-nhap');renderRoute();return}
+  withCustomer(requested,()=>{
    showOrders(page.querySelector('.history'));
   });
   return;
